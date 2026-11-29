@@ -158,14 +158,20 @@ storage:
     # -- Azure storage access key
     storageAccountAccessKey: ""
   aws:
-    # -- Aws access key
+    # -- Aws access key (leave empty when using IRSA or EKS Pod Identity)
     accessKey: ""
-    # -- Aws secret key
+    # -- Aws secret key (leave empty when using IRSA or EKS Pod Identity)
     secretKey: ""
     # -- Aws bucket name
     bucketName: ""
-    # -- Aws region name (Example: us-east-1)
+    # -- Aws region name (Example: us-east-1; optional when AWS_REGION is injected by IRSA/Pod Identity)
     region: ""
+    # -- Enable AWS IAM role authentication (IRSA / EKS Pod Identity / default credential chain)
+    enableRoleAuthentication: false
+    # -- Custom S3 endpoint URL (e.g. AWS S3 VPC or FIPS endpoint)
+    endpoint: ""
+    # -- Signing region for custom S3 endpoints (defaults to "auto" in the app when unset)
+    endpointRegion: ""
   minio:
     accessKey: ""
     secretKey: ""
@@ -239,7 +245,9 @@ api:
   serviceType: ClusterIP
   # -- Kubernetes Service Account name
   serviceAccountName: ""
-  # -- Annotations for the ServiceAccount
+  # -- Create the API ServiceAccount (also created automatically when api.rbac.create or api.ephemeralExecution.enabled is true)
+  createServiceAccount: false
+  # -- Annotations for the ServiceAccount (e.g. eks.amazonaws.com/role-arn for IRSA)
   serviceAccountAnnotations: {}
   # -- Annotations for the Service
   serviceAnnotations: {}
@@ -274,6 +282,8 @@ api:
     roleBindingName: "terrakube-api-role-binding"
   ephemeralExecution:
     enabled: false
+    # -- Default Kubernetes ServiceAccount name for ephemeral executor pods (defaults to executor.serviceAccountName when unset; useful for IRSA / EKS Pod Identity)
+    serviceAccountName: ""
     secretName:
       - terrakube-executor-secrets
     configMapName: ""
@@ -355,13 +365,34 @@ api:
     # -- External database username
     databaseUser: ""
     databaseSchema: "public"
-    # -- External database password
+    # -- External database password (unused when databaseAwsIamAuth is true)
     databasePassword: ""
+    # -- Enable AWS RDS IAM authentication using the pod's IAM role (IRSA / EKS Pod Identity)
+    databaseAwsIamAuth: false
+    # -- AWS region for RDS IAM authentication (optional when AWS_REGION is injected by IRSA/Pod Identity)
+    databaseAwsRegion: ""
     databaseSslMode: "disable"
     databasePort: "5432"
+    # -- External Redis/ElastiCache hostname
     redisHostname: ""
+    # -- External Redis/ElastiCache username (required for ElastiCache IAM authentication)
+    redisUsername: ""
+    # -- External Redis/ElastiCache password (unused when redisAwsIamAuth is true)
     redisPassword: ""
+    # -- External Redis/ElastiCache port
     redisPort: "6379"
+    # -- Enable TLS for Redis/ElastiCache connections (automatically forced on when redisAwsIamAuth is true)
+    redisSsl: false
+    # -- Comma-separated Redis/ElastiCache cluster nodes (host:port) for Cluster Mode Enabled
+    redisClusterNodes: ""
+    # -- Enable Amazon ElastiCache IAM authentication using the pod's IAM role (IRSA / EKS Pod Identity)
+    redisAwsIamAuth: false
+    # -- ElastiCache replication group ID or serverless cache name (required when redisAwsIamAuth is true)
+    redisAwsCacheName: ""
+    # -- AWS region for ElastiCache IAM authentication (optional when AWS_REGION is injected by IRSA/Pod Identity)
+    redisAwsRegion: ""
+    # -- Set to true when connecting to an Amazon ElastiCache Serverless cache with IAM authentication
+    redisAwsServerless: false
     executorUrl: "http://terrakube-executor-service:8090"
     # -- Maximum state file size accepted by the Terraform HTTP backend endpoint in bytes (default: 104857600 = 100MB)
     stateMaxSizeBytes: "104857600"
@@ -402,6 +433,12 @@ executor:
   serviceType: ClusterIP
   # -- Kubernetes Service Account name
   serviceAccountName: ""
+  # -- Create the Executor ServiceAccount (useful for IRSA annotations or EKS Pod Identity)
+  createServiceAccount: false
+  # -- Annotations for the Executor ServiceAccount (e.g. eks.amazonaws.com/role-arn for IRSA)
+  serviceAccountAnnotations: {}
+  # -- Mount the ServiceAccount token into Executor pods
+  automountServiceAccountToken: true
   # -- Number of old ReplicaSets to keep
   revisionHistoryLimit: 3
   # Multiple secrets are projected into a single volume. Keys across secrets must be unique;
@@ -498,6 +535,12 @@ registry:
   serviceType: ClusterIP
   # -- Kubernetes Service Account name
   serviceAccountName: ""
+  # -- Create the Registry ServiceAccount (useful for IRSA annotations or EKS Pod Identity)
+  createServiceAccount: false
+  # -- Annotations for the Registry ServiceAccount (e.g. eks.amazonaws.com/role-arn for IRSA)
+  serviceAccountAnnotations: {}
+  # -- Mount the ServiceAccount token into Registry pods
+  automountServiceAccountToken: true
   # -- Annotations for the Service
   serviceAnnotations: {}
   # -- Number of old ReplicaSets to keep

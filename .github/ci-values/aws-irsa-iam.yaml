@@ -1,0 +1,45 @@
+# External AWS S3, RDS PostgreSQL, and ElastiCache using IRSA / EKS Pod Identity (no static AWS keys or DB/Redis passwords).
+storage:
+  defaultStorage: false
+  aws:
+    bucketName: "terrakube-state"
+    region: "us-east-1"
+    enableRoleAuthentication: true
+
+api:
+  defaultDatabase: false
+  defaultRedis: false
+  createServiceAccount: true
+  serviceAccountName: "terrakube-api"
+  serviceAccountAnnotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/terrakube-api"
+  ephemeralExecution:
+    enabled: true
+    serviceAccountName: "terrakube-executor"
+  properties:
+    databaseType: "POSTGRESQL"
+    databaseHostname: "terrakube.cluster-example.us-east-1.rds.amazonaws.com"
+    databaseName: "terrakube"
+    databaseUser: "terrakube_iam"
+    databaseSslMode: "require"
+    databaseAwsIamAuth: true
+    databaseAwsRegion: "us-east-1"
+    redisHostname: "terrakube-cache.abc123.serverless.use1.cache.amazonaws.com"
+    redisPort: "6379"
+    redisUsername: "terrakube-iam"
+    redisAwsIamAuth: true
+    redisAwsCacheName: "terrakube-cache"
+    redisAwsRegion: "us-east-1"
+    redisAwsServerless: true
+
+executor:
+  createServiceAccount: true
+  serviceAccountName: "terrakube-executor"
+  serviceAccountAnnotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/terrakube-executor"
+
+registry:
+  createServiceAccount: true
+  serviceAccountName: "terrakube-registry"
+  serviceAccountAnnotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/terrakube-registry"
