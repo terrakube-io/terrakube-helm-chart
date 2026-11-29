@@ -123,6 +123,9 @@ spec:
       {{- with .Values.registry.serviceAccountName }}
       serviceAccountName: {{ quote . }}
       {{- end }}
+      {{- if kindIs "bool" .Values.registry.automountServiceAccountToken }}
+      automountServiceAccountToken: {{ .Values.registry.automountServiceAccountToken }}
+      {{- end }}
       {{- with .Values.registry.securityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}

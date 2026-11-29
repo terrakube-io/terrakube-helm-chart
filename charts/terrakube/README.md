@@ -20,11 +20,12 @@ Deploys [Terrakube](https://github.com/terrakube-io/terrakube) on Kubernetes.
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| api | object | `{"automountServiceAccountToken":true,"cache":{"moduleCacheMaxIdle":"128","moduleCacheMaxTotal":"128","moduleCacheMinIdle":"64","moduleCacheSchedule":"0 */3 * ? * *","moduleCacheTimeout":"600000","releaseCacheExpirationMinutes":"30"},"configMaps":["terrakube-api-config"],"containerSecurityContext":{},"defaultDatabase":true,"defaultRedis":true,"dynamicCredentials":{"enabled":false,"privateKey":"","privateKeyPath":"/etc/terrakube/credentials/private-key.pem","publicKey":"","publicKeyPath":"/etc/terrakube/credentials/public-key.pem"},"enabled":true,"ephemeralExecution":{"activeDeadlineSeconds":"","backoffLimit":"","configMapName":"","emptyDirSecret":true,"enabled":false,"initSecretImage":"","podAnnotations":{},"secretName":["terrakube-executor-secrets"],"terminationGracePeriodSeconds":"","ttlSecondsAfterFinished":""},"existingSecret":false,"image":"azbuilder/api-server","imagePullSecrets":[],"initContainers":[],"livenessProbe":{"periodSeconds":10},"loadSampleData":true,"otel":{"enabled":false,"metrics":{"host":"0.0.0.0","port":"9464"},"traces":{"endpoint":"http://terrakube-api.minikube.net:9411/api/v2/spans","type":""}},"podAnnotations":{},"podDisruptionBudget":{"enabled":false,"minAvailable":1},"podLabels":{},"properties":{"databaseHostname":"","databaseName":"","databasePassword":"","databasePort":"5432","databaseSchema":"public","databaseSslMode":"disable","databaseType":"POSTGRESQL","databaseUser":"","executorUrl":"http://terrakube-executor-service:8090","redisHostname":"","redisPassword":"","redisPort":"6379","stateMaxSizeBytes":"104857600"},"rbac":{"create":false,"roleBindingName":"terrakube-api-role-binding","roleName":"terrakube-api-role"},"readinessProbe":{"periodSeconds":10},"replicaCount":"1","resources":{},"revisionHistoryLimit":3,"secrets":["terrakube-api-secrets"],"securityContext":{},"serviceAccountAnnotations":{},"serviceAccountName":"","serviceAnnotations":{},"serviceType":"ClusterIP","startupProbe":{"failureThreshold":30,"initialDelaySeconds":30,"periodSeconds":5},"terraformReleasesUrl":"https://releases.hashicorp.com/terraform/index.json","tofuReleasesUrl":"https://api.github.com/repos/opentofu/opentofu/releases","version":""}` | API properties |
+| api | object | `{"automountServiceAccountToken":true,"cache":{"moduleCacheMaxIdle":"128","moduleCacheMaxTotal":"128","moduleCacheMinIdle":"64","moduleCacheSchedule":"0 */3 * ? * *","moduleCacheTimeout":"600000","releaseCacheExpirationMinutes":"30"},"configMaps":["terrakube-api-config"],"containerSecurityContext":{},"createServiceAccount":false,"defaultDatabase":true,"defaultRedis":true,"dynamicCredentials":{"enabled":false,"privateKey":"","privateKeyPath":"/etc/terrakube/credentials/private-key.pem","publicKey":"","publicKeyPath":"/etc/terrakube/credentials/public-key.pem"},"enabled":true,"ephemeralExecution":{"activeDeadlineSeconds":"","backoffLimit":"","configMapName":"","emptyDirSecret":true,"enabled":false,"initSecretImage":"","podAnnotations":{},"secretName":["terrakube-executor-secrets"],"serviceAccountName":"","terminationGracePeriodSeconds":"","ttlSecondsAfterFinished":""},"existingSecret":false,"image":"azbuilder/api-server","imagePullSecrets":[],"initContainers":[],"livenessProbe":{"periodSeconds":10},"loadSampleData":true,"otel":{"enabled":false,"metrics":{"host":"0.0.0.0","port":"9464"},"traces":{"endpoint":"http://terrakube-api.minikube.net:9411/api/v2/spans","type":""}},"podAnnotations":{},"podDisruptionBudget":{"enabled":false,"minAvailable":1},"podLabels":{},"properties":{"databaseAwsIamAuth":false,"databaseAwsRegion":"","databaseHostname":"","databaseName":"","databasePassword":"","databasePort":"5432","databaseSchema":"public","databaseSslMode":"disable","databaseType":"POSTGRESQL","databaseUser":"","executorUrl":"http://terrakube-executor-service:8090","redisAwsCacheName":"","redisAwsIamAuth":false,"redisAwsRegion":"","redisAwsServerless":false,"redisClusterNodes":"","redisHostname":"","redisPassword":"","redisPort":"6379","redisSsl":false,"redisUsername":"","stateMaxSizeBytes":"104857600"},"rbac":{"create":false,"roleBindingName":"terrakube-api-role-binding","roleName":"terrakube-api-role"},"readinessProbe":{"periodSeconds":10},"replicaCount":"1","resources":{},"revisionHistoryLimit":3,"secrets":["terrakube-api-secrets"],"securityContext":{},"serviceAccountAnnotations":{},"serviceAccountName":"","serviceAnnotations":{},"serviceType":"ClusterIP","startupProbe":{"failureThreshold":30,"initialDelaySeconds":30,"periodSeconds":5},"terraformReleasesUrl":"https://releases.hashicorp.com/terraform/index.json","tofuReleasesUrl":"https://api.github.com/repos/opentofu/opentofu/releases","version":""}` | API properties |
 | api.automountServiceAccountToken | bool | `true` | Mount the ServiceAccount token into the pods |
 | api.cache.releaseCacheExpirationMinutes | string | `"30"` | Minutes the terraform/tofu release lists are cached in Redis Every expiration triggers one outbound call per API replica. |
 | api.configMaps | list | `["terrakube-api-config"]` | ConfigMaps loaded into the container environment |
 | api.containerSecurityContext | object | `{}` | Container security context for API |
+| api.createServiceAccount | bool | `false` | Create the API ServiceAccount (also created automatically when api.rbac.create or api.ephemeralExecution.enabled is true) |
 | api.defaultDatabase | bool | `true` | Enable default database using postgresql helm chart |
 | api.defaultRedis | bool | `true` | Enable default Valkey using the official Valkey helm chart |
 | api.dynamicCredentials.enabled | bool | `false` | This will enable dyanmic credentials secret |
@@ -37,6 +38,7 @@ Deploys [Terrakube](https://github.com/terrakube-io/terrakube) on Kubernetes.
 | api.ephemeralExecution.backoffLimit | string | `""` | Number of retries before the ephemeral job is marked failed; unset means Kubernetes' own default (6). Set to "0" for at-most-once execution |
 | api.ephemeralExecution.emptyDirSecret | bool | `true` | Controls whether ephemeral job mounts secrets via emptyDir initContainer (defaults to executor.emptyDirSecret) |
 | api.ephemeralExecution.initSecretImage | string | `""` | Init image used when emptyDirSecret is true (defaults to executor.initSecretImage) |
+| api.ephemeralExecution.serviceAccountName | string | `""` | Default Kubernetes ServiceAccount name for ephemeral executor pods (defaults to executor.serviceAccountName when unset; useful for IRSA / EKS Pod Identity) |
 | api.ephemeralExecution.terminationGracePeriodSeconds | string | `""` | Seconds the ephemeral pod gets to shut down cleanly after SIGTERM before Kubernetes SIGKILLs it; unset means 60 |
 | api.ephemeralExecution.ttlSecondsAfterFinished | string | `""` | Seconds after completion before the ephemeral job is automatically deleted; unset means 30 |
 | api.existingSecret | bool | `false` | Use an existing Secret instead of the one the chart creates |
@@ -50,11 +52,23 @@ Deploys [Terrakube](https://github.com/terrakube-io/terrakube) on Kubernetes.
 | api.podDisruptionBudget.enabled | bool | `false` | Create a PodDisruptionBudget |
 | api.podDisruptionBudget.minAvailable | int | `1` | Minimum available pods, integer or percentage. Mutually exclusive with maxUnavailable |
 | api.podLabels | object | `{}` | Extra labels for the pods |
+| api.properties.databaseAwsIamAuth | bool | `false` | Enable AWS RDS IAM authentication using the pod's IAM role (IRSA / EKS Pod Identity) |
+| api.properties.databaseAwsRegion | string | `""` | AWS region for RDS IAM authentication (optional when AWS_REGION is injected by IRSA/Pod Identity) |
 | api.properties.databaseHostname | string | `""` | External database hostname |
 | api.properties.databaseName | string | `""` | External database name |
-| api.properties.databasePassword | string | `""` | External database password |
+| api.properties.databasePassword | string | `""` | External database password (unused when databaseAwsIamAuth is true) |
 | api.properties.databaseType | string | `"POSTGRESQL"` | Database type: H2/SQL_AZURE/POSTGRESQL/MYSQL |
 | api.properties.databaseUser | string | `""` | External database username |
+| api.properties.redisAwsCacheName | string | `""` | ElastiCache replication group ID or serverless cache name (required when redisAwsIamAuth is true) |
+| api.properties.redisAwsIamAuth | bool | `false` | Enable Amazon ElastiCache IAM authentication using the pod's IAM role (IRSA / EKS Pod Identity) |
+| api.properties.redisAwsRegion | string | `""` | AWS region for ElastiCache IAM authentication (optional when AWS_REGION is injected by IRSA/Pod Identity) |
+| api.properties.redisAwsServerless | bool | `false` | Set to true when connecting to an Amazon ElastiCache Serverless cache with IAM authentication |
+| api.properties.redisClusterNodes | string | `""` | Comma-separated Redis/ElastiCache cluster nodes (host:port) for Cluster Mode Enabled |
+| api.properties.redisHostname | string | `""` | External Redis/ElastiCache hostname |
+| api.properties.redisPassword | string | `""` | External Redis/ElastiCache password (unused when redisAwsIamAuth is true) |
+| api.properties.redisPort | string | `"6379"` | External Redis/ElastiCache port |
+| api.properties.redisSsl | bool | `false` | Enable TLS for Redis/ElastiCache connections (automatically forced on when redisAwsIamAuth is true) |
+| api.properties.redisUsername | string | `""` | External Redis/ElastiCache username (required for ElastiCache IAM authentication) |
 | api.properties.stateMaxSizeBytes | string | `"104857600"` | Maximum state file size accepted by the Terraform HTTP backend endpoint in bytes (default: 104857600 = 100MB) |
 | api.readinessProbe | object | `{"periodSeconds":10}` | Readiness probe settings |
 | api.replicaCount | string | `"1"` | Number of API pod replicas |
@@ -62,7 +76,7 @@ Deploys [Terrakube](https://github.com/terrakube-io/terrakube) on Kubernetes.
 | api.revisionHistoryLimit | int | `3` | Number of old ReplicaSets to keep |
 | api.secrets | list | `["terrakube-api-secrets"]` | Secrets loaded into the container environment |
 | api.securityContext | object | `{}` | Pod security context for API |
-| api.serviceAccountAnnotations | object | `{}` | Annotations for the ServiceAccount |
+| api.serviceAccountAnnotations | object | `{}` | Annotations for the ServiceAccount (e.g. eks.amazonaws.com/role-arn for IRSA) |
 | api.serviceAccountName | string | `""` | Kubernetes Service Account name |
 | api.serviceAnnotations | object | `{}` | Annotations for the Service |
 | api.serviceType | string | `"ClusterIP"` | Kubernetes service type (ClusterIP/NodePort/LoadBalancer) |
@@ -75,9 +89,11 @@ Deploys [Terrakube](https://github.com/terrakube-io/terrakube) on Kubernetes.
 | dex.config.connectors[0].config.userSearch.idAttr | string | `"DN"` | "DN" (case sensitive) is a special attribute name. It indicates that this value should be taken from the entity's DN not an attribute on the entity. |
 | dex.enabled | bool | `true` | Enable Dex OIDC authentication component |
 | enableIPv6 | bool | `true` |  |
-| executor | object | `{"apiServiceUrl":"http://terrakube-api-service:8080","configMaps":["terrakube-executor-config"],"containerSecurityContext":{},"emptyDirSecret":true,"enabled":true,"existingSecret":false,"image":"azbuilder/executor","imagePullSecrets":[],"initContainers":[],"initRestartPolicy":"Always","initSecretImage":"busybox:1.37.0","livenessProbe":{"periodSeconds":10},"otel":{"enabled":false,"metrics":{"host":"0.0.0.0","port":"9464"},"traces":{"endpoint":"http://terrakube-api.minikube.net:9411/api/v2/spans","type":"jaeger"}},"podAnnotations":{},"podDisruptionBudget":{"enabled":false,"minAvailable":1},"podLabels":{},"properties":{"httpBackend":true,"maxJobDurationMinutes":"360","toolsBranch":"main","toolsRepository":"https://github.com/terrakube-io/terrakube-extensions"},"readinessProbe":{"failureThreshold":1,"periodSeconds":2},"replicaCount":"1","resources":{},"revisionHistoryLimit":3,"secrets":["terrakube-executor-secrets"],"securityContext":{"fsGroup":1000},"serviceAccountName":"","serviceType":"ClusterIP","startupProbe":{"failureThreshold":30,"periodSeconds":5},"version":""}` | Executor properties |
+| executor | object | `{"apiServiceUrl":"http://terrakube-api-service:8080","automountServiceAccountToken":true,"configMaps":["terrakube-executor-config"],"containerSecurityContext":{},"createServiceAccount":false,"emptyDirSecret":true,"enabled":true,"existingSecret":false,"image":"azbuilder/executor","imagePullSecrets":[],"initContainers":[],"initRestartPolicy":"Always","initSecretImage":"busybox:1.37.0","livenessProbe":{"periodSeconds":10},"otel":{"enabled":false,"metrics":{"host":"0.0.0.0","port":"9464"},"traces":{"endpoint":"http://terrakube-api.minikube.net:9411/api/v2/spans","type":"jaeger"}},"podAnnotations":{},"podDisruptionBudget":{"enabled":false,"minAvailable":1},"podLabels":{},"properties":{"httpBackend":true,"maxJobDurationMinutes":"360","toolsBranch":"main","toolsRepository":"https://github.com/terrakube-io/terrakube-extensions"},"readinessProbe":{"failureThreshold":1,"periodSeconds":2},"replicaCount":"1","resources":{},"revisionHistoryLimit":3,"secrets":["terrakube-executor-secrets"],"securityContext":{"fsGroup":1000},"serviceAccountAnnotations":{},"serviceAccountName":"","serviceType":"ClusterIP","startupProbe":{"failureThreshold":30,"periodSeconds":5},"version":""}` | Executor properties |
+| executor.automountServiceAccountToken | bool | `true` | Mount the ServiceAccount token into Executor pods |
 | executor.configMaps | list | `["terrakube-executor-config"]` | ConfigMaps loaded into the container environment |
 | executor.containerSecurityContext | object | `{}` | Fill securityContext field in the container spec |
+| executor.createServiceAccount | bool | `false` | Create the Executor ServiceAccount (useful for IRSA annotations or EKS Pod Identity) |
 | executor.enabled | bool | `true` | Enable Executor component deployment |
 | executor.existingSecret | bool | `false` | Use an existing Secret instead of the one the chart creates |
 | executor.image | string | `"azbuilder/executor"` | Executor image repository |
@@ -101,6 +117,7 @@ Deploys [Terrakube](https://github.com/terrakube-io/terrakube) on Kubernetes.
 | executor.revisionHistoryLimit | int | `3` | Number of old ReplicaSets to keep |
 | executor.secrets | list | `["terrakube-executor-secrets"]` | Secrets loaded into the container environment |
 | executor.securityContext | object | `{"fsGroup":1000}` | Fill securityContext field |
+| executor.serviceAccountAnnotations | object | `{}` | Annotations for the Executor ServiceAccount (e.g. eks.amazonaws.com/role-arn for IRSA) |
 | executor.serviceAccountName | string | `""` | Kubernetes Service Account name |
 | executor.serviceType | string | `"ClusterIP"` | ClusterIP/NodePort/LoadBalancer/ExternalName |
 | executor.startupProbe | object | `{"failureThreshold":30,"periodSeconds":5}` | Startup probe settings |
@@ -192,9 +209,11 @@ Deploys [Terrakube](https://github.com/terrakube-io/terrakube) on Kubernetes.
 | openldap.securityContext | object | `{}` | Security context for LDAP deployment |
 | openldap.version | string | `"latest"` | LDAP deployment image tag |
 | postgresql | object | `{"auth":{"database":"terrakube","password":"terrakubepassword","username":"terrakube"},"image":{"repository":"bitnamilegacy/postgresql","tag":"17.6.0-debian-12-r4"}}` | Default Database Postgresql |
-| registry | object | `{"configMaps":["terrakube-registry-config"],"containerSecurityContext":{},"enabled":true,"existingSecret":false,"image":"azbuilder/open-registry","imagePullSecrets":[],"initContainers":[],"livenessProbe":{"periodSeconds":10},"otel":{"enabled":false,"metrics":{"host":"0.0.0.0","port":"9464"},"traces":{"endpoint":"http://terrakube-api.minikube.net:9411/api/v2/spans","type":"jaeger"}},"podAnnotations":{},"podDisruptionBudget":{"enabled":false,"minAvailable":1},"podLabels":{},"readinessProbe":{"periodSeconds":10},"replicaCount":"1","resources":{},"revisionHistoryLimit":3,"secrets":["terrakube-registry-secrets"],"securityContext":{},"serviceAccountName":"","serviceAnnotations":{},"serviceType":"ClusterIP","startupProbe":{"failureThreshold":30,"periodSeconds":5},"version":""}` | Registry properties |
+| registry | object | `{"automountServiceAccountToken":true,"configMaps":["terrakube-registry-config"],"containerSecurityContext":{},"createServiceAccount":false,"enabled":true,"existingSecret":false,"image":"azbuilder/open-registry","imagePullSecrets":[],"initContainers":[],"livenessProbe":{"periodSeconds":10},"otel":{"enabled":false,"metrics":{"host":"0.0.0.0","port":"9464"},"traces":{"endpoint":"http://terrakube-api.minikube.net:9411/api/v2/spans","type":"jaeger"}},"podAnnotations":{},"podDisruptionBudget":{"enabled":false,"minAvailable":1},"podLabels":{},"readinessProbe":{"periodSeconds":10},"replicaCount":"1","resources":{},"revisionHistoryLimit":3,"secrets":["terrakube-registry-secrets"],"securityContext":{},"serviceAccountAnnotations":{},"serviceAccountName":"","serviceAnnotations":{},"serviceType":"ClusterIP","startupProbe":{"failureThreshold":30,"periodSeconds":5},"version":""}` | Registry properties |
+| registry.automountServiceAccountToken | bool | `true` | Mount the ServiceAccount token into Registry pods |
 | registry.configMaps | list | `["terrakube-registry-config"]` | ConfigMaps loaded into the container environment |
 | registry.containerSecurityContext | object | `{}` | Container security context for Registry |
+| registry.createServiceAccount | bool | `false` | Create the Registry ServiceAccount (useful for IRSA annotations or EKS Pod Identity) |
 | registry.enabled | bool | `true` | Enable Registry component deployment |
 | registry.existingSecret | bool | `false` | Use an existing Secret instead of the one the chart creates |
 | registry.image | string | `"azbuilder/open-registry"` | Registry image repository |
@@ -213,6 +232,7 @@ Deploys [Terrakube](https://github.com/terrakube-io/terrakube) on Kubernetes.
 | registry.revisionHistoryLimit | int | `3` | Number of old ReplicaSets to keep |
 | registry.secrets | list | `["terrakube-registry-secrets"]` | Secrets loaded into the container environment |
 | registry.securityContext | object | `{}` | Pod security context for Registry |
+| registry.serviceAccountAnnotations | object | `{}` | Annotations for the Registry ServiceAccount (e.g. eks.amazonaws.com/role-arn for IRSA) |
 | registry.serviceAccountName | string | `""` | Kubernetes Service Account name |
 | registry.serviceAnnotations | object | `{}` | Annotations for the Service |
 | registry.serviceType | string | `"ClusterIP"` | Kubernetes service type (ClusterIP/NodePort/LoadBalancer) |
@@ -224,11 +244,14 @@ Deploys [Terrakube](https://github.com/terrakube-io/terrakube) on Kubernetes.
 | security.dexClientScope | string | `"email openid profile offline_access groups"` | Use "email openid profile offline_access groups" |
 | security.internalSecret | string | `"AxxPdgpCi72f8WhMXCTGhtfMRp6AuBfj"` | 32 Character secret to sing internal |
 | security.patSecret | string | `"bAUaAojZP3XhkuE2rWBtR3gRAHPzQKkx"` | 32 Character secret to sign personal access token |
-| storage | object | `{"aws":{"accessKey":"","bucketName":"","region":"","secretKey":""},"azure":{"storageAccountAccessKey":"","storageAccountName":"","storageAccountResourceGroup":""},"default":{"endpoint":"","region":"us-east-1"},"defaultStorage":true,"gcp":{"bucketName":"","credentials":"","projectId":""},"httpBackend":true,"minio":{"accessKey":"","bucketName":"","endpoint":"","secretKey":""}}` | Terraform Storage |
-| storage.aws.accessKey | string | `""` | Aws access key |
+| storage | object | `{"aws":{"accessKey":"","bucketName":"","enableRoleAuthentication":false,"endpoint":"","endpointRegion":"","region":"","secretKey":""},"azure":{"storageAccountAccessKey":"","storageAccountName":"","storageAccountResourceGroup":""},"default":{"endpoint":"","region":"us-east-1"},"defaultStorage":true,"gcp":{"bucketName":"","credentials":"","projectId":""},"httpBackend":true,"minio":{"accessKey":"","bucketName":"","endpoint":"","secretKey":""}}` | Terraform Storage |
+| storage.aws.accessKey | string | `""` | Aws access key (leave empty when using IRSA or EKS Pod Identity) |
 | storage.aws.bucketName | string | `""` | Aws bucket name |
-| storage.aws.region | string | `""` | Aws region name (Example: us-east-1) |
-| storage.aws.secretKey | string | `""` | Aws secret key |
+| storage.aws.enableRoleAuthentication | bool | `false` | Enable AWS IAM role authentication (IRSA / EKS Pod Identity / default credential chain) |
+| storage.aws.endpoint | string | `""` | Custom S3 endpoint URL (e.g. AWS S3 VPC or FIPS endpoint) |
+| storage.aws.endpointRegion | string | `""` | Signing region for custom S3 endpoints (defaults to "auto" in the app when unset) |
+| storage.aws.region | string | `""` | Aws region name (Example: us-east-1; optional when AWS_REGION is injected by IRSA/Pod Identity) |
+| storage.aws.secretKey | string | `""` | Aws secret key (leave empty when using IRSA or EKS Pod Identity) |
 | storage.azure.storageAccountAccessKey | string | `""` | Azure storage access key |
 | storage.azure.storageAccountName | string | `""` | Azure storage account name |
 | storage.azure.storageAccountResourceGroup | string | `""` | Azure storage resource group |

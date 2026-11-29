@@ -55,6 +55,11 @@ spec:
           value: {{ .Release.Namespace }}
         - name: ExecutorEphemeralImage
           value: {{ .Values.executor.image }}:{{ default .Chart.AppVersion .Values.executor.version }}
+        {{- $ephemeralSa := .Values.api.ephemeralExecution.serviceAccountName | default .Values.executor.serviceAccountName }}
+        {{- if $ephemeralSa }}
+        - name: ExecutorEphemeralServiceAccount
+          value: {{ $ephemeralSa | quote }}
+        {{- end }}
         - name: ExecutorEphemeralSecret
           {{- if kindIs "string" .Values.api.ephemeralExecution.secretName }}
           value: {{ .Values.api.ephemeralExecution.secretName | quote }}

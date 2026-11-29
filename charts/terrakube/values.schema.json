@@ -102,6 +102,9 @@
                                 "type": "string"
                             }
                         },
+                        "serviceAccountName": {
+                            "type": "string"
+                        },
                         "terminationGracePeriodSeconds": {
                             "type": "string"
                         },
@@ -183,6 +186,12 @@
                 "properties": {
                     "type": "object",
                     "properties": {
+                        "databaseAwsIamAuth": {
+                            "type": "boolean"
+                        },
+                        "databaseAwsRegion": {
+                            "type": "string"
+                        },
                         "databaseHostname": {
                             "type": "string"
                         },
@@ -213,6 +222,21 @@
                         "stateMaxSizeBytes": {
                             "type": "string"
                         },
+                        "redisAwsCacheName": {
+                            "type": "string"
+                        },
+                        "redisAwsIamAuth": {
+                            "type": "boolean"
+                        },
+                        "redisAwsRegion": {
+                            "type": "string"
+                        },
+                        "redisAwsServerless": {
+                            "type": "boolean"
+                        },
+                        "redisClusterNodes": {
+                            "type": "string"
+                        },
                         "redisHostname": {
                             "type": "string"
                         },
@@ -220,6 +244,12 @@
                             "type": "string"
                         },
                         "redisPort": {
+                            "type": "string"
+                        },
+                        "redisSsl": {
+                            "type": "boolean"
+                        },
+                        "redisUsername": {
                             "type": "string"
                         }
                     }
@@ -262,6 +292,12 @@
                     }
                 },
                 "securityContext": {
+                    "type": "object"
+                },
+                "createServiceAccount": {
+                    "type": "boolean"
+                },
+                "serviceAccountAnnotations": {
                     "type": "object"
                 },
                 "serviceAccountName": {
@@ -656,6 +692,15 @@
                     }
                 },
                 "securityContext": {
+                    "type": "object"
+                },
+                "automountServiceAccountToken": {
+                    "type": "boolean"
+                },
+                "createServiceAccount": {
+                    "type": "boolean"
+                },
+                "serviceAccountAnnotations": {
                     "type": "object"
                 },
                 "serviceAccountName": {
@@ -1325,6 +1370,15 @@
                 "securityContext": {
                     "type": "object"
                 },
+                "automountServiceAccountToken": {
+                    "type": "boolean"
+                },
+                "createServiceAccount": {
+                    "type": "boolean"
+                },
+                "serviceAccountAnnotations": {
+                    "type": "object"
+                },
                 "serviceAccountName": {
                     "type": "string"
                 },
@@ -1395,6 +1449,15 @@
                             "type": "string"
                         },
                         "bucketName": {
+                            "type": "string"
+                        },
+                        "enableRoleAuthentication": {
+                            "type": "boolean"
+                        },
+                        "endpoint": {
+                            "type": "string"
+                        },
+                        "endpointRegion": {
                             "type": "string"
                         },
                         "region": {

@@ -275,6 +275,9 @@ spec:
       {{- with .Values.executor.serviceAccountName }}
       serviceAccountName: {{ quote . }}
       {{- end }}
+      {{- if kindIs "bool" .Values.executor.automountServiceAccountToken }}
+      automountServiceAccountToken: {{ .Values.executor.automountServiceAccountToken }}
+      {{- end }}
       {{- with .Values.executor.securityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}

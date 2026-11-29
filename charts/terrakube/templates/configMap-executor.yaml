@@ -27,8 +27,29 @@ data:
   #Default Valkey
   TerrakubeRedisHostname: '{{ .Release.Name }}-valkey'
   {{- else }}
-  #Custom Redis
+  #Custom Redis / Amazon ElastiCache
   TerrakubeRedisHostname: '{{ .Values.api.properties.redisHostname }}'
+  {{- if .Values.api.properties.redisUsername }}
+  TerrakubeRedisUsername: '{{ .Values.api.properties.redisUsername }}'
+  {{- end }}
+  {{- if or .Values.api.properties.redisSsl .Values.api.properties.redisAwsIamAuth }}
+  TerrakubeRedisSSL: 'true'
+  {{- end }}
+  {{- if .Values.api.properties.redisClusterNodes }}
+  TerrakubeRedisClusterNodes: '{{ .Values.api.properties.redisClusterNodes }}'
+  {{- end }}
+  {{- if .Values.api.properties.redisAwsIamAuth }}
+  {{- $_ := required "Must set .Values.api.properties.redisUsername when redisAwsIamAuth is true" .Values.api.properties.redisUsername }}
+  {{- $_ := required "Must set .Values.api.properties.redisAwsCacheName when redisAwsIamAuth is true" .Values.api.properties.redisAwsCacheName }}
+  TerrakubeRedisAwsIamAuth: 'true'
+  TerrakubeRedisAwsCacheName: '{{ .Values.api.properties.redisAwsCacheName }}'
+  {{- if .Values.api.properties.redisAwsRegion }}
+  TerrakubeRedisAwsRegion: '{{ .Values.api.properties.redisAwsRegion }}'
+  {{- end }}
+  {{- if .Values.api.properties.redisAwsServerless }}
+  TerrakubeRedisAwsServerless: 'true'
+  {{- end }}
+  {{- end }}
   {{- end }}
 
   {{- if .Values.storage.defaultStorage }}
@@ -54,7 +75,7 @@ data:
   AzureTerraformOutputAccountName: '{{ .Values.storage.azure.storageAccountName }}'
   {{- end }}
 
-  {{- if and (.Values.storage.aws).bucketName (.Values.storage.aws).region }}
+  {{- if (.Values.storage.aws).bucketName }}
   #AWS S3 Storage
   TerraformStateType: 'AwsTerraformStateImpl'
   AwsTerraformStateBucketName: '{{ .Values.storage.aws.bucketName }}'
@@ -62,7 +83,16 @@ data:
   TerraformOutputType: 'AwsTerraformOutputImpl'
   AwsTerraformOutputBucketName: '{{ .Values.storage.aws.bucketName }}'
   AwsTerraformOutputRegion: '{{ .Values.storage.aws.region }}'
-  AwsEndpoint: ''
+  AwsEndpoint: '{{ .Values.storage.aws.endpoint | default "" }}'
+  {{- if (.Values.storage.aws).endpointRegion }}
+  AwsEndpointRegion: '{{ .Values.storage.aws.endpointRegion }}'
+  {{- end }}
+  {{- if (.Values.storage.aws).enableRoleAuthentication }}
+  AwsEnableRoleAuth: 'true'
+  {{- end }}
+  {{- if or (.Values.storage.aws).enableRoleAuthentication (not (and (.Values.storage.aws).accessKey (.Values.storage.aws).secretKey)) }}
+  AwsIncludeBackendKeys: 'false'
+  {{- end }}
   {{- end }}
 
   {{- if and (.Values.storage.minio).bucketName (.Values.storage.minio).accessKey (.Values.storage.minio).secretKey (.Values.storage.minio).endpoint }}
