@@ -63,85 +63,84 @@ dex:
       type: memory
     web:
       http: 0.0.0.0:5556
-      allowedOrigins: ['*']
+      allowedOrigins: ["*"]
     oauth2:
       responseTypes: ["code", "token", "id_token"]
       skipApprovalScreen: true
 
     connectors:
-    - type: ldap
-      name: OpenLDAP
-      id: ldap
-      config:
-        # -- The following configurations seem to work with OpenLDAP:
-        #
-        # 1) Plain LDAP, without TLS:
-        host: terrakube-openldap-service:1389
-        insecureNoSSL: true
-        #
-        # 2) LDAPS without certificate validation:
-        #host: localhost:636
-        #insecureNoSSL: false
-        #insecureSkipVerify: true
-        #
-        # 3) LDAPS with certificate validation:
-        #host: YOUR-HOSTNAME:636
-        #insecureNoSSL: false
-        #insecureSkipVerify: false
-        #rootCAData: 'CERT'
-        # ...where CERT="$( base64 -w 0 your-cert.crt )"
+      - type: ldap
+        name: OpenLDAP
+        id: ldap
+        config:
+          # -- The following configurations seem to work with OpenLDAP:
+          #
+          # 1) Plain LDAP, without TLS:
+          host: terrakube-openldap-service:1389
+          insecureNoSSL: true
+          #
+          # 2) LDAPS without certificate validation:
+          #host: localhost:636
+          #insecureNoSSL: false
+          #insecureSkipVerify: true
+          #
+          # 3) LDAPS with certificate validation:
+          #host: YOUR-HOSTNAME:636
+          #insecureNoSSL: false
+          #insecureSkipVerify: false
+          #rootCAData: 'CERT'
+          # ...where CERT="$( base64 -w 0 your-cert.crt )"
 
-        # -- This would normally be a read-only user
-        bindDN: cn=admin,dc=example,dc=org
-        bindPW: admin
+          # -- This would normally be a read-only user
+          bindDN: cn=admin,dc=example,dc=org
+          bindPW: admin
 
-        usernamePrompt: Email Address
+          usernamePrompt: Email Address
 
-        userSearch:
-          baseDN: ou=users,dc=example,dc=org
-          filter: "(objectClass=person)"
-          username: mail
-          # -- "DN" (case sensitive) is a special attribute name. It indicates that
-          # this value should be taken from the entity's DN not an attribute on
-          # the entity.
-          idAttr: DN
-          emailAttr: mail
-          nameAttr: cn
+          userSearch:
+            baseDN: ou=users,dc=example,dc=org
+            filter: "(objectClass=person)"
+            username: mail
+            # -- "DN" (case sensitive) is a special attribute name. It indicates that
+            # this value should be taken from the entity's DN not an attribute on
+            # the entity.
+            idAttr: DN
+            emailAttr: mail
+            nameAttr: cn
 
-        groupSearch:
-          baseDN: ou=Groups,dc=example,dc=org
-          filter: "(objectClass=groupOfNames)"
+          groupSearch:
+            baseDN: ou=Groups,dc=example,dc=org
+            filter: "(objectClass=groupOfNames)"
 
-          userMatchers:
-            # A user is a member of a group when their DN matches
-            # the value of a "member" attribute on the group entity.
-          - userAttr: DN
-            groupAttr: member
+            userMatchers:
+              # A user is a member of a group when their DN matches
+              # the value of a "member" attribute on the group entity.
+              - userAttr: DN
+                groupAttr: member
 
-          # -- The group name should be the "cn" value
-          nameAttr: cn
+            # -- The group name should be the "cn" value
+            nameAttr: cn
 
     staticClients:
-    - id: example-app
-      redirectURIs:
-      - 'http://terrakube-ui.minikube.net'
-      - '/device/callback'
-      - 'http://localhost:10000/login'
-      - 'http://localhost:10001/login'
-      name: 'example-app'
-      public: true
+      - id: example-app
+        redirectURIs:
+          - "http://terrakube-ui.minikube.net"
+          - "/device/callback"
+          - "http://localhost:10000/login"
+          - "http://localhost:10001/login"
+        name: "example-app"
+        public: true
   volumes:
-  - name: gcp-credentials
-    secret:
-      secretName: terrakube-dex-secrets
-      items:
-      - key: "gcp-credentials"
-        path: "gcp-credentials"
+    - name: gcp-credentials
+      secret:
+        secretName: terrakube-dex-secrets
+        items:
+          - key: "gcp-credentials"
+            path: "gcp-credentials"
   volumeMount:
-  - name: gcp-credentials
-    mountPath: /etc/gcp/secret
-    readOnly: true
-
+    - name: gcp-credentials
+      mountPath: /etc/gcp/secret
+      readOnly: true
 
 # -- Terraform Storage
 storage:
@@ -166,6 +165,8 @@ storage:
     bucketName: ""
     # -- Aws region name (Example: us-east-1)
     region: ""
+    # -- Aws S3 custom endpoint (Example: s3.yourdomain.com)
+    endpoint: ""
   minio:
     accessKey: ""
     secretKey: ""
@@ -181,7 +182,6 @@ storage:
   default:
     region: "us-east-1"
     endpoint: ""
-
 
 # -- Default Storage Minio Configuration
 minio:
@@ -292,10 +292,10 @@ api:
     initSecretImage: ""
   # -- Secrets loaded into the container environment
   secrets:
-   - terrakube-api-secrets
+    - terrakube-api-secrets
   # -- ConfigMaps loaded into the container environment
   configMaps:
-   - terrakube-api-config
+    - terrakube-api-config
   # -- Container resource requests and limits
   resources: {}
   # -- Extra labels for the pods
@@ -408,10 +408,10 @@ executor:
   # in case of conflicting keys, the last projected secret listed takes precedence.
   # -- Secrets loaded into the container environment
   secrets:
-   - terrakube-executor-secrets
+    - terrakube-executor-secrets
   # -- ConfigMaps loaded into the container environment
   configMaps:
-   - terrakube-executor-config
+    - terrakube-executor-config
   otel:
     # -- Enable OpenTelemetry
     enabled: false
@@ -504,10 +504,10 @@ registry:
   revisionHistoryLimit: 3
   # -- Secrets loaded into the container environment
   secrets:
-   - terrakube-registry-secrets
+    - terrakube-registry-secrets
   # -- ConfigMaps loaded into the container environment
   configMaps:
-   - terrakube-registry-config
+    - terrakube-registry-config
   otel:
     # -- Enable OpenTelemetry
     enabled: false
@@ -600,7 +600,7 @@ ingress:
   # -- Include TLS hosts in ingress configuration (default: true)
   includeTlsHosts: true
   # -- Ingress controller type: "generic", "aws", or "gke" and "gatewayapi"
-  controller: "generic"  # Options: "generic", "aws", "gke, gatewayapi"
+  controller: "generic" # Options: "generic", "aws", "gke, gatewayapi"
 
   # Single-domain deployment (experimental). When enabled, the per-component ingresses and
   # routes are not rendered. See docs/ingress.md.
@@ -726,7 +726,7 @@ ingress:
       alb.ingress.kubernetes.io/scheme: internet-facing
       alb.ingress.kubernetes.io/target-type: ip
       alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}, {"HTTP":80}]'
-      alb.ingress.kubernetes.io/ssl-redirect: '443'
+      alb.ingress.kubernetes.io/ssl-redirect: "443"
     # -- AWS ACM certificate ARN for SSL termination
     certificateArn: ""
     targetGroupBinding:
@@ -768,29 +768,29 @@ ingress:
       timeout: 30
       # Per-service security policies (optional)
       # -- Cloud Armor security policy for UI service (restrict user access)
-      uiSecurityPolicy: ""        # Cloud Armor policy for UI (user access restriction)
+      uiSecurityPolicy: "" # Cloud Armor policy for UI (user access restriction)
       # -- Cloud Armor security policy for API service (usually empty)
-      apiSecurityPolicy: ""       # Cloud Armor policy for API (usually empty - external access needed)
+      apiSecurityPolicy: "" # Cloud Armor policy for API (usually empty - external access needed)
       # -- Cloud Armor security policy for Registry service (usually empty)
-      registrySecurityPolicy: ""  # Cloud Armor policy for Registry (usually empty - external access needed)
+      registrySecurityPolicy: "" # Cloud Armor policy for Registry (usually empty - external access needed)
       # -- Cloud Armor security policy for Executor service (usually empty)
-      executorSecurityPolicy: ""  # Cloud Armor policy for Executor (usually empty if exposed)
+      executorSecurityPolicy: "" # Cloud Armor policy for Executor (usually empty if exposed)
     frontendConfig:
       # -- Create FrontendConfig resources (default: false)
       create: false
       redirectToHttps: true
       # Per-service SSL policies (optional)
       # -- SSL policy for UI service
-      uiSslPolicy: ""       # SSL policy for UI
+      uiSslPolicy: "" # SSL policy for UI
       # -- SSL policy for API service
-      apiSslPolicy: ""      # SSL policy for API
+      apiSslPolicy: "" # SSL policy for API
       # -- SSL policy for Registry service
       registrySslPolicy: "" # SSL policy for Registry
       # -- SSL policy for Executor service
       executorSslPolicy: "" # SSL policy for Executor
     externalDNS:
       # -- Per-service Cloudflare proxy settings
-      perIngressProxy:         # Control whether ExternalDNS creates proxy records (Cloudflare)
+      perIngressProxy: # Control whether ExternalDNS creates proxy records (Cloudflare)
         ui: false
         api: false
         registry: false

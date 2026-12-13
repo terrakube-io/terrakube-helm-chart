@@ -41,7 +41,7 @@ data:
   RegistryStorageType: 'AwsStorageImpl'
   AwsStorageBucketName: '{{ .Values.storage.aws.bucketName }}'
   AwsStorageRegion: '{{ .Values.storage.aws.region }}'
-  AwsEndpoint: ''
+  AwsEndpoint: '{{ .Values.storage.aws.endpoint}}'
   {{- end }}
 
   {{- if and (.Values.storage.minio).bucketName (.Values.storage.minio).accessKey (.Values.storage.minio).secretKey (.Values.storage.minio).endpoint }}
