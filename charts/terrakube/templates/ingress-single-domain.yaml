@@ -1,8 +1,6 @@
-{{- if include "terrakube.singleDomain" . }}
-{{- $sd := .Values.ingress.singleDomain }}
-{{- if not $sd.domain }}
-{{- fail "ingress.singleDomain.domain is required when ingress.singleDomain.enabled is true" }}
-{{- end }}
+{{- $sd := .Values.ingress.singleDomain -}}
+{{- /* Upgrades with --reuse-values can omit create. */ -}}
+{{- if and (include "terrakube.singleDomain" .) (or (not (hasKey $sd "create")) $sd.create) }}
 {{- $publicUrl := include "terrakube.publicUrl" . }}
 {{- if ne (toString .Values.dex.config.issuer) (printf "%s/dex" $publicUrl) }}
 {{- fail (printf "ingress.singleDomain: set dex.config.issuer to %s/dex (got %s)" $publicUrl (toString .Values.dex.config.issuer)) }}

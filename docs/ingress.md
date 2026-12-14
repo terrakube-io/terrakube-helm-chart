@@ -91,7 +91,8 @@ ingress:
 
 Serve the UI, API, registry and Dex from one hostname, routed by path. The chart renders one
 Ingress (or HTTPRoute with `controller: gatewayapi`) from `files/route-table.yaml` and skips the
-per-component ingresses. Dex must use the shared host as its issuer:
+separate UI, API and registry routes. With chart-managed routing, Dex must use the shared host
+as its issuer.
 
 ```yaml
 ingress:
@@ -111,6 +112,18 @@ dex:
 `files/route-table.yaml` is a copy of `docs/single-domain/route-table.yaml` in
 [terrakube](https://github.com/terrakube-io/terrakube); CI fails when the two differ. See the
 [single-domain guide](https://docs.terrakube.io/getting-started/deployment/single-domain).
+
+### Routing managed outside the chart
+
+If you manage the gateway or load balancer separately, keep `ingress.singleDomain.enabled: true`
+and set `ingress.singleDomain.create: false`. Set `domain`, `useTls`, and, for a non-default
+public port, `port` under `ingress.singleDomain` to match the public URL. Helm configures the
+application for  that URL and skips the shared Ingress or HTTPRoute. Use `files/route-table.yaml`
+to configure the routes for the components you deploy. Set `dex.config.issuer` to the issuer
+that users and services can reach.
+
+For an existing release, configure the external routes before upgrading with `create: false`.
+Helm removes the shared Ingress or HTTPRoute during the upgrade.
 
 ## Per-service security policies
 

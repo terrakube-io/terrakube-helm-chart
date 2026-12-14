@@ -93,7 +93,11 @@ app.kubernetes.io/component: terrakube-ui
 Single-domain deployment: public URL of the shared host, e.g. https://terrakube.example.com.
 */}}
 {{- define "terrakube.publicUrl" -}}
-{{- if .Values.ingress.singleDomain.useTls }}https{{ else }}http{{ end }}://{{ .Values.ingress.singleDomain.domain }}{{- if .Values.ingress.singleDomain.port }}:{{ .Values.ingress.singleDomain.port }}{{- end }}
+{{- $sd := .Values.ingress.singleDomain -}}
+{{- if not $sd.domain -}}
+{{- fail "ingress.singleDomain.domain is required when ingress.singleDomain.enabled is true" -}}
+{{- end -}}
+{{- if $sd.useTls }}https{{ else }}http{{ end }}://{{ $sd.domain }}{{- if $sd.port }}:{{ $sd.port }}{{- end }}
 {{- end }}
 
 {{/*

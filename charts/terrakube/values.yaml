@@ -605,8 +605,10 @@ ingress:
   # Single-domain deployment (experimental). When enabled, the per-component ingresses and
   # routes are not rendered. See docs/ingress.md.
   singleDomain:
-    # -- Serve the UI, API, registry and Dex from one hostname, routed by path. Requires `dex.config.issuer` set to `<scheme>://<domain>/dex`
+    # -- Configure the UI, API, registry and executor for a shared public URL
     enabled: false
+    # -- Create the single-domain Ingress or HTTPRoute. Requires `dex.config.issuer` to match the public URL plus `/dex`. Set to false to manage routes outside the chart.
+    create: true
     # -- Shared hostname for all components
     domain: "terrakube.minikube.net"
     # -- Use https in the public URL and add a TLS section to the ingress

@@ -96,6 +96,7 @@ jobs:
           - ingress-gatewayapi
           - external-services
           - single-domain
+          - single-domain-external-routing
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
@@ -104,9 +105,27 @@ jobs:
           curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz \
             | tar -xz -C /usr/local/bin kubeconform
       # CRDs without a published schema (Gateway API, GKE, OpenTelemetry) are skipped.
-      - name: helm template | kubeconform
+      - name: Render and validate manifests
+        shell: bash
+        env:
+          VALUES_FILE: .github/ci-values/${{ matrix.values }}.yaml
         run: |
-          helm template terrakube charts/terrakube \
+          set -Eeuo pipefail
+          shopt -s inherit_errexit
+
+          manifests=$(helm template terrakube charts/terrakube \
             --namespace terrakube \
-            --values ".github/ci-values/${{ matrix.values }}.yaml" \
-            | kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.30.0
+            --values "$VALUES_FILE")
+          kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.30.0 <<< "$manifests"
+
+          if [[ "$VALUES_FILE" == .github/ci-values/single-domain-external-routing.yaml ]]; then
+            if grep -Eq '^kind: (Ingress|HTTPRoute)$' <<< "$manifests"; then
+              echo 'External routing rendered an Ingress or HTTPRoute' >&2
+              exit 1
+            fi
+            if [[ $(grep -Fxc "  TerrakubePublicUrl: 'https://terrakube.example.com'" <<< "$manifests") != 3 ]] ||
+              ! grep -Fq 'REACT_APP_TERRAKUBE_PUBLIC_URL: "https://terrakube.example.com"' <<< "$manifests"; then
+              echo 'API, registry, executor and UI must use the shared public URL' >&2
+              exit 1
+            fi
+          fi

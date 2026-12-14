@@ -1,0 +1,9 @@
+ingress:
+  singleDomain:
+    enabled: true
+    create: false
+    domain: terrakube.example.com
+dex:
+  enabled: false
+  config:
+    issuer: https://id.example.com/dex
