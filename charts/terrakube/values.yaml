@@ -309,6 +309,8 @@ api:
   loadSampleData: true
   terraformReleasesUrl: "https://releases.hashicorp.com/terraform/index.json"
   tofuReleasesUrl: "https://api.github.com/repos/opentofu/opentofu/releases"
+  # -- Base URL VCS providers call back for webhooks, e.g. https://hooks.terrakube.example.com or an API Gateway stage URL. Sets TerrakubeWebhookPublicUrl. Empty uses the API base URL. The base must forward /webhook/v2/* to the API, and /webhook/v1/* too when WebhookV1Disabled is false.
+  webhookPublicUrl: ""
   # -- Pod security context for API
   securityContext: {}
   # -- Container security context for API
