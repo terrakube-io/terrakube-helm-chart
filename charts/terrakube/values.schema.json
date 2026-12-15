@@ -213,6 +213,9 @@
                         "stateMaxSizeBytes": {
                             "type": "string"
                         },
+                        "approvalRequirePermissionWithoutTeam": {
+                            "type": "boolean"
+                        },
                         "redisHostname": {
                             "type": "string"
                         },
