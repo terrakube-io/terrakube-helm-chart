@@ -295,6 +295,9 @@
                 },
                 "version": {
                     "type": "string"
+                },
+                "webhookPublicUrl": {
+                    "type": "string"
                 }
             }
         },

@@ -17,6 +17,9 @@ data:
   {{- else }}
   TerrakubeHostname: '{{ .Values.ingress.api.domain }}'
   {{- end }}
+  {{- if .Values.api.webhookPublicUrl }}
+  TerrakubeWebhookPublicUrl: '{{ .Values.api.webhookPublicUrl }}'
+  {{- end }}
   AzBuilderExecutorUrl: '{{ .Values.api.properties.executorUrl }}/api/v1/terraform-rs'
   ExecutorReplicas: '{{ .Values.api.properties.executorReplicaCount |  default .Values.executor.replicaCount }}'
   {{- if not (include "terrakube.singleDomain" .) }}
