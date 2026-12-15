@@ -104,6 +104,11 @@ data:
   TerraformStateMaxSizeBytes: '{{ .Values.api.properties.stateMaxSizeBytes }}'
   {{- end }}
 
+  {{- if .Values.api.properties.approvalRequirePermissionWithoutTeam }}
+  #Approval steps without a team need the approve_job permission
+  ApprovalRequirePermissionWithoutTeam: 'true'
+  {{- end }}
+
   #Custom terraform releases url
   CustomTerraformReleasesUrl : '{{ .Values.api.terraformReleasesUrl }}'
   CustomTofuReleasesUrl : '{{ .Values.api.tofuReleasesUrl }}'

@@ -365,6 +365,8 @@ api:
     executorUrl: "http://terrakube-executor-service:8090"
     # -- Maximum state file size accepted by the Terraform HTTP backend endpoint in bytes (default: 104857600 = 100MB)
     stateMaxSizeBytes: "104857600"
+    # -- Require the approve_job permission (or the instance owner group) to approve or reject an approval step that names no team
+    approvalRequirePermissionWithoutTeam: false
 
 ## DONT FORGET TO UPDATE THE PORT DEPENDING OF THE DATABASE BY DEFAULT IS USING THE POSTGRESQL PORT
 ## SslMode values are disable, allow, prefer, require, verify-ca, verify-full. Default mode is "disable".
