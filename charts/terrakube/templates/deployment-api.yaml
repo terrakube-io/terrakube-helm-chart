@@ -55,6 +55,7 @@ spec:
           value: {{ .Release.Namespace }}
         - name: ExecutorEphemeralImage
           value: {{ .Values.executor.image }}:{{ default .Chart.AppVersion .Values.executor.version }}
+        {{- if not (.Values.executor.zeroSecret).enabled }}
         - name: ExecutorEphemeralSecret
           {{- if kindIs "string" .Values.api.ephemeralExecution.secretName }}
           value: {{ .Values.api.ephemeralExecution.secretName | quote }}
@@ -63,6 +64,10 @@ spec:
           {{- end }}
         - name: ExecutorEphemeralEmptyDirSecret
           value: {{ if kindIs "bool" .Values.api.ephemeralExecution.emptyDirSecret }}{{ .Values.api.ephemeralExecution.emptyDirSecret | quote }}{{ else if kindIs "bool" .Values.executor.emptyDirSecret }}{{ .Values.executor.emptyDirSecret | quote }}{{ else }}"true"{{ end }}
+        {{- else }}
+        - name: ExecutorEphemeralEmptyDirSecret
+          value: "false"
+        {{- end }}
         - name: ExecutorEphemeralInitSecretImage
           value: {{ default .Values.executor.initSecretImage .Values.api.ephemeralExecution.initSecretImage | quote }}
         {{- if .Values.api.ephemeralExecution.podAnnotations }}
