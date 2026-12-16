@@ -16,6 +16,12 @@ data:
   TerrakubeEnableSecurity: 'true'
   TerrakubeRegistryDomain: '{{ .Values.ingress.registry.domain }}'
   TerrakubeApiUrl: '{{- if .Values.ingress.useTls }}https{{else}}http{{ end }}://{{ .Values.ingress.api.domain }}{{- if .Values.ingress.api.port }}:{{ .Values.ingress.api.port }}{{- end }}'
+  {{- if (.Values.executor.zeroSecret).enabled }}
+  ExecutorBootstrapAuthEnabled: 'true'
+  LogViaApi: 'true'
+  TerraformStateType: 'ApiTerraformStateImpl'
+  TerraformStateHttpBackend: "true"
+  {{- else }}
   TerrakubeRedisPort: '{{ .Values.api.properties.redisPort }}'
   {{- if .Values.api.defaultRedis }}
   #Default Valkey
@@ -82,17 +88,17 @@ data:
 
   {{- end }}
 
-  #Custom terraform releases url
-  CustomTerraformReleasesUrl : '{{ .Values.api.terraformReleasesUrl }}'
-
   #Terraform HTTP state backend
   TerraformStateHttpBackend: {{ if kindIs "bool" .Values.executor.properties.httpBackend }}{{ .Values.executor.properties.httpBackend | quote }}{{ else if kindIs "bool" .Values.storage.httpBackend }}{{ .Values.storage.httpBackend | quote }}{{ else }}"true"{{ end }}
-  {{- if .Values.executor.properties.httpTokenTtlMinutes }}
-  TerraformStateHttpTokenTtlMinutes: '{{ .Values.executor.properties.httpTokenTtlMinutes }}'
-  {{- end }}
-
   {{- if .Values.executor.emptyDirSecret }}
   ExecutorSecretsDirectory: '/etc/terrakube/secrets'
+  {{- end }}
+  {{- end }}
+
+  #Custom terraform releases url
+  CustomTerraformReleasesUrl : '{{ .Values.api.terraformReleasesUrl }}'
+  {{- if .Values.executor.properties.httpTokenTtlMinutes }}
+  TerraformStateHttpTokenTtlMinutes: '{{ .Values.executor.properties.httpTokenTtlMinutes }}'
   {{- end }}
 
 {{ end }}

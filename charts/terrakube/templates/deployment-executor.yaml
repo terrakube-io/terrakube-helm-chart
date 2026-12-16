@@ -1,4 +1,6 @@
 {{- if .Values.executor.enabled -}}
+{{- $zeroSecret := (.Values.executor.zeroSecret).enabled | default false -}}
+{{- $useEmptyDirSecret := and .Values.executor.emptyDirSecret (not $zeroSecret) -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -19,7 +21,9 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
       annotations:
+        {{- if not $zeroSecret }}
         checksum/config: {{ include (print $.Template.BasePath "/secrets-executor.yaml") . | sha256sum }}
+        {{- end }}
         checksum/configmap: {{ include (print $.Template.BasePath "/configMap-executor.yaml") . | sha256sum }}
 {{- if .Values.executor.otel.enabled }}
         checksum/otel-config: {{ include (print $.Template.BasePath "/otel-executor.yaml") . | sha256sum }}
@@ -32,9 +36,9 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- if or .Values.executor.emptyDirSecret .Values.executor.initContainers }}
+      {{- if or $useEmptyDirSecret .Values.executor.initContainers }}
       initContainers:
-      {{- if .Values.executor.emptyDirSecret }}
+      {{- if $useEmptyDirSecret }}
       - name: copy-executor-secrets
         image: {{ .Values.executor.initSecretImage | default "busybox:1.37.0" | quote }}
         command: ["/bin/sh", "-c"]
@@ -88,7 +92,7 @@ spec:
           containerPort: {{ .Values.executor.otel.metrics.port | default "9464" }}
         {{- end }}
         env:
-        {{- if .Values.executor.emptyDirSecret }}
+        {{- if $useEmptyDirSecret }}
         - name: ExecutorSecretsDirectory
           value: "/etc/terrakube/secrets"
         {{- end }}
@@ -100,7 +104,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
         volumeMounts:
-        {{- if .Values.executor.emptyDirSecret }}
+        {{- if $useEmptyDirSecret }}
         - name: writable-executor-secrets
           mountPath: /etc/terrakube/secrets
         {{- end }}
@@ -121,7 +125,7 @@ spec:
         - configMapRef:
             name: "terrakube-executor-otel-config"
         {{- end }}
-        {{- if not .Values.executor.emptyDirSecret }}
+        {{- if and (not .Values.executor.emptyDirSecret) (not $zeroSecret) }}
         {{- range .Values.executor.secrets }}
         - secretRef:
             name: {{ . | quote }}
@@ -161,7 +165,7 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       volumes:
-      {{- if .Values.executor.emptyDirSecret }}
+      {{- if $useEmptyDirSecret }}
       - name: raw-secret
         projected:
           sources:

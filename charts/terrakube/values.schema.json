@@ -523,6 +523,14 @@
         "executor": {
             "type": "object",
             "properties": {
+                "zeroSecret": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "type": "boolean"
+                        }
+                    }
+                },
                 "apiServiceUrl": {
                     "type": "string"
                 },
