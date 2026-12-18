@@ -18,6 +18,7 @@ data:
   TerrakubeApiUrl: '{{- if .Values.ingress.useTls }}https{{else}}http{{ end }}://{{ .Values.ingress.api.domain }}{{- if .Values.ingress.api.port }}:{{ .Values.ingress.api.port }}{{- end }}'
   {{- if (.Values.executor.zeroSecret).enabled }}
   ExecutorBootstrapAuthEnabled: 'true'
+  ExecutorRedisEnabled: 'false'
   LogViaApi: 'true'
   TerraformStateType: 'ApiTerraformStateImpl'
   TerraformStateHttpBackend: "true"
