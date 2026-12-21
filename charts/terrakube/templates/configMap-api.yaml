@@ -110,7 +110,7 @@ data:
   {{- if (.Values.executor.zeroSecret).enabled }}
   ExecutorBootstrapAuthEnabled: 'true'
   {{- range $key, $value := .Values.api.executorGateway }}
-  {{ $key }}: {{ $value | quote }}
+  {{ $key }}: {{ if hasSuffix "Bytes" $key }}{{ $value | int64 | quote }}{{ else }}{{ $value | quote }}{{ end }}
   {{- end }}
   {{- end }}
 {{ end }}

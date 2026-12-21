@@ -19,3 +19,6 @@ for flag in --set --set-string; do
   mixed=$(render --set executor.zeroSecret.enabled=true,api.ephemeralExecution.enabled=true,api.executorGateway.BinaryCacheWarmDays=0,api.executorGateway.BinaryCacheTrustExisting=false "$flag" api.ephemeralExecution.backoffLimit=0)
   [[ $mixed == *'BinaryCacheWarmDays: "0"'* && $mixed == *'BinaryCacheTrustExisting: "false"'* && $mixed == *'ExecutorEphemeralBackoffLimit'* ]]
 done
+# Helm can parse large numeric overrides as floats. Spring requires decimal integers.
+limits=$(render --set executor.zeroSecret.enabled=true --set api.executorGateway.BinaryCacheMaxArchiveBytes=268435456)
+[[ $limits == *'BinaryCacheMaxArchiveBytes: "268435456"'* && $limits == *'ExecutorStorageMaxArtifactBytes: "536870912"'* ]]
