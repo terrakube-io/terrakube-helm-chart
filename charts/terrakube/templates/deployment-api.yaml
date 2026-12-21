@@ -74,7 +74,24 @@ spec:
         - name: ExecutorEphemeralPodAnnotations
           value: {{ .Values.api.ephemeralExecution.podAnnotations | toJson | quote }}
         {{- end }}
-        {{- if .Values.api.ephemeralExecution.configMapName }}
+        {{- range $key := list "allowedJobEnvVars" "allowedServiceAccounts" "allowedPvcClaims" "allowedConfigMapMountPaths" "allowedPluginCacheMountPaths" "allowedConfigMaps" }}
+        {{- with index $.Values.api.ephemeralExecution $key }}
+        - name: ExecutorEphemeral{{ $key | title }}
+          value: {{ . | join "," | quote }}
+        {{- end }}
+        {{- end }}
+        {{- range $key := list "automountServiceAccountToken" "allowWorkspaceServiceAccountOverride" "allowWorkspaceConfigMapOverride" "allowWorkspaceProxyEnvVars" "allowWorkspacePvcOverride" }}
+        - name: ExecutorEphemeral{{ $key | title }}
+          value: {{ index $.Values.api.ephemeralExecution $key | quote }}
+        {{- end }}
+        {{- with .Values.api.ephemeralExecution.trustedCaConfigMap }}
+        - name: ExecutorEphemeralTrustedCaConfigMap
+          value: {{ . | quote }}
+        {{- end }}
+        {{- if and .Values.executor.zeroSecret.enabled (not .Values.api.ephemeralExecution.configMapName) }}
+        - name: ExecutorEphemeralConfigMap
+          value: terrakube-executor-config
+        {{- else if .Values.api.ephemeralExecution.configMapName }}
         - name: ExecutorEphemeralConfigMap
           {{- if kindIs "string" .Values.api.ephemeralExecution.configMapName }}
           value: {{ .Values.api.ephemeralExecution.configMapName | quote }}
@@ -86,15 +103,15 @@ spec:
         - name: ExecutorEphemeralActiveDeadlineSeconds
           value: {{ .Values.api.ephemeralExecution.activeDeadlineSeconds | quote }}
         {{- end }}
-        {{- if .Values.api.ephemeralExecution.backoffLimit }}
+        {{- if ne (toString .Values.api.ephemeralExecution.backoffLimit) "" }}
         - name: ExecutorEphemeralBackoffLimit
           value: {{ .Values.api.ephemeralExecution.backoffLimit | quote }}
         {{- end }}
-        {{- if .Values.api.ephemeralExecution.ttlSecondsAfterFinished }}
+        {{- if ne (toString .Values.api.ephemeralExecution.ttlSecondsAfterFinished) "" }}
         - name: ExecutorEphemeralTtlSecondsAfterFinished
           value: {{ .Values.api.ephemeralExecution.ttlSecondsAfterFinished | quote }}
         {{- end }}
-        {{- if .Values.api.ephemeralExecution.terminationGracePeriodSeconds }}
+        {{- if ne (toString .Values.api.ephemeralExecution.terminationGracePeriodSeconds) "" }}
         - name: ExecutorEphemeralTerminationGracePeriodSeconds
           value: {{ .Values.api.ephemeralExecution.terminationGracePeriodSeconds | quote }}
         {{- end }}

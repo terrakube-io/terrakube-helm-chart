@@ -848,3 +848,40 @@ helm install --debug --values ./values.yaml terrakube ./terrakube-helm-chart/cha
 ```
 
 After installing you should be able to view the app using ui domain inside the values.yaml.
+
+### Executor authentication
+
+Legacy authentication is the default. Upgrade the API and registry before switching workers.
+Drain old jobs, then set `executor.zeroSecret.enabled=true` with compatible images. Persistent
+workers omit the legacy Secret even with `emptyDirSecret` enabled. External executor ConfigMaps
+must supply the same mode settings as the generated one. Remove credential overrides first.
+
+With `api.ephemeralExecution.enabled=true`, the API also needs Secret creation in the release
+namespace. External RBAC must grant create only on Secrets plus the Job permissions from
+`templates/rbac-api.yaml`. Prefer a dedicated namespace. Restrict Pod creation, exec and Secret
+access. Executor accounts need no extra permissions. Kubernetes collects each claim Secret with
+its Job. For rollback drain workers and restore legacy credentials before switching modes.
+
+Under `api.ephemeralExecution`, use `allowedConfigMaps` for trusted sources and
+`allowedConfigMapMountPaths` or `allowedPluginCacheMountPaths` for exact additional destinations.
+For the read-only CA binding also set `trustedCaConfigMap` to the allowed certificate map.
+Run `bash charts/terrakube/test-zero-secret.sh` after building chart dependencies.
+
+See the [executor rollout guide](https://github.com/terrakube-io/terrakube/blob/main/docs/ops/zero-secret-executor.md) for the matching application release. Configure cache and token limits under `api.executorGateway`. For example, to rebuild the cache on first use and enable an ephemeral pool alongside the persistent executor, use the following values with compatible images.
+
+```yaml
+executor:
+  zeroSecret:
+    enabled: true
+api:
+  serviceAccountName: terrakube-api
+  executorGateway:
+    BinaryCacheTrustExisting: false
+    BinaryCacheWarmDays: 30
+  ephemeralExecution:
+    enabled: true
+    allowedConfigMaps: [worker-ca]
+    trustedCaConfigMap: worker-ca
+    allowedConfigMapMountPaths: [/opt/project/config]
+    allowedJobEnvVars: [PROJECT_SETTING]
+```

@@ -226,11 +226,54 @@ api:
     create: false
     roleName: "terrakube-api-role"
     roleBindingName: "terrakube-api-role-binding"
+  # API settings for executor credentials, transfers and cache maintenance.
+  executorGateway:
+    ExecutorBootstrapTokenTtlMinutes: 10
+    ExecutorServiceTokenTtlMinutes: 5
+    ExecutorWorkspaceTokenTtlMinutes: 360
+    ExecutorStreamTimeout: 10m
+    ExecutorRegistryTokenTtlMinutes: 15
+    ExecutorStorageMaxArtifactBytes: 536870912
+    ExecutorStorageMaxPlanBytes: 104857600
+    ExecutorStorageMaxOutputBytes: 104857600
+    ExecutorStoragePresignedUrlTtlSeconds: 900
+    ExecutorStoragePlanUrlTtlSeconds: 300
+    BinaryCacheTrustExisting: true
+    BinaryCachePlatforms: linux_amd64
+    BinaryCacheWarmDays: 30
+    BinaryCacheMaxMissesPerJob: 5
+    BinaryCacheMaxConcurrentDownloads: 3
+    BinaryCacheMaxQueuedDownloads: 32
+    BinaryCacheFailureTtlSeconds: 60
+    BinaryCachePresignedUrlTtlSeconds: 900
+    BinaryCacheRetryAfterSeconds: 5
+    BinaryCacheDownloadTimeoutSeconds: 120
+    BinaryCacheAllowedOs: linux
+    BinaryCacheBlockPrivateRedirects: true
+    BinaryCacheMaxArchiveBytes: 268435456
+    BinaryCacheMaxChecksumBytes: 1048576
+    BinaryCacheMaxExtractedBytes: 536870912
+    BinaryCacheTerraformBaseUrl: https://releases.hashicorp.com/terraform
+    BinaryCacheTofuBaseUrl: https://github.com/opentofu/opentofu/releases/download
+    BinaryCacheOpaBaseUrl: https://openpolicyagent.org/downloads
+    BinaryCacheInfracostBaseUrl: https://github.com/infracost/infracost/releases/download
   ephemeralExecution:
+    automountServiceAccountToken: false
+    allowWorkspaceServiceAccountOverride: false
+    allowedServiceAccounts: []
+    allowWorkspaceProxyEnvVars: false
+    allowedJobEnvVars: []
+    allowWorkspaceConfigMapOverride: false
+    allowWorkspacePvcOverride: false
+    allowedPvcClaims: []
     enabled: false
     secretName:
       - terrakube-executor-secrets
     configMapName: ""
+    allowedConfigMapMountPaths: []
+    allowedPluginCacheMountPaths: []
+    allowedConfigMaps: []
+    trustedCaConfigMap: ""
     podAnnotations: {}
     ## Seconds the ephemeral job is allowed to run before Kubernetes terminates it; unset means unbounded (today's behaviour).
     activeDeadlineSeconds: ""
@@ -308,6 +351,7 @@ executor:
   # Zero-Secret Executor mode (opt-in): removes InternalSecret, Redis, and Cloud Storage credentials from executor pods
   zeroSecret:
     enabled: false
+    refreshLeadSeconds: 60
   # Load executor secrets via initContainer and writable in-memory emptyDir volume (mandatory in Terrakube 2.34.0+).
   # NOTE: When emptyDirSecret is true, secrets are excluded from envFrom and loaded from an in-memory volume at startup.
   # This requires executor image 2.34.0 or later.

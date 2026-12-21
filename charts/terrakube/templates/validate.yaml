@@ -1,0 +1,20 @@
+{{- $executor := .Values.executor -}}
+{{- if $executor.zeroSecret.enabled -}}
+{{- $custom := toJson (list $executor.env $executor.volumes $executor.initContainers $executor.volumeMounts) -}}
+{{- range $name := append ($executor.secrets | default list) "terrakube-executor-secrets" -}}
+{{- if contains (toJson $name) $custom -}}
+{{- fail "Legacy executor Secret references conflict with zero-secret mode" -}}
+{{- end -}}
+{{- end -}}
+{{- range $env := $executor.env -}}
+{{- $key := regexReplaceAll "[^a-z0-9]" (lower $env.name) "" -}}
+{{- if regexMatch "^(internalsecret|executorsecrets|executorbootstrap(authenabled|token)|azureconnectionstring|azureaccountkey|executorredisenabled|logviaapi|terraformstatetype|terraformstatehttpbackend|terrakuberedis.*password|(aws|azure|gcp)terraform(state|output).*(key|credentials)|ioterra(kubeclientsecret|kubeexecutor(bootstrap|plugin|redis|secrets))|ioexecutorlogviaapi)" $key -}}
+{{- fail "Remove conflicting executor credential or mode environment overrides" -}}
+{{- end -}}
+{{- end -}}
+{{- range $env := .Values.api.env -}}
+{{- if regexMatch "^(executorbootstrapauthenabled|ioterrakubeexecutorbootstrapauthenabled|executorephemeral(secret|emptydirsecret))$" (regexReplaceAll "[^a-z0-9]" (lower $env.name) "") -}}
+{{- fail "Remove conflicting API executor mode overrides" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}

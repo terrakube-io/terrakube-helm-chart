@@ -66,14 +66,61 @@
                 "enabled": {
                     "type": "boolean"
                 },
+                "executorGateway": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "ExecutorBootstrapTokenTtlMinutes": {"type": "integer", "minimum": 1},
+                        "ExecutorServiceTokenTtlMinutes": {"type": "integer", "minimum": 1},
+                        "ExecutorWorkspaceTokenTtlMinutes": {"type": "integer", "minimum": 1},
+                        "ExecutorStreamTimeout": {"type": "string", "minLength": 1},
+                        "ExecutorRegistryTokenTtlMinutes": {"type": "integer", "minimum": 1},
+                        "ExecutorStorageMaxArtifactBytes": {"type": "integer", "minimum": 1},
+                        "ExecutorStorageMaxPlanBytes": {"type": "integer", "minimum": 1},
+                        "ExecutorStorageMaxOutputBytes": {"type": "integer", "minimum": 1},
+                        "ExecutorStoragePresignedUrlTtlSeconds": {"type": "integer", "minimum": 1},
+                        "ExecutorStoragePlanUrlTtlSeconds": {"type": "integer", "minimum": 1},
+                        "BinaryCacheTrustExisting": {"type": "boolean"},
+                        "BinaryCachePlatforms": {"type": "string", "minLength": 1},
+                        "BinaryCacheWarmDays": {"type": "integer", "minimum": 0},
+                        "BinaryCacheMaxMissesPerJob": {"type": "integer", "minimum": 1},
+                        "BinaryCacheMaxConcurrentDownloads": {"type": "integer", "minimum": 1},
+                        "BinaryCacheMaxQueuedDownloads": {"type": "integer", "minimum": 1},
+                        "BinaryCacheFailureTtlSeconds": {"type": "integer", "minimum": 1},
+                        "BinaryCachePresignedUrlTtlSeconds": {"type": "integer", "minimum": 1},
+                        "BinaryCacheRetryAfterSeconds": {"type": "integer", "minimum": 1},
+                        "BinaryCacheDownloadTimeoutSeconds": {"type": "integer", "minimum": 1},
+                        "BinaryCacheAllowedOs": {"type": "string", "minLength": 1},
+                        "BinaryCacheBlockPrivateRedirects": {"type": "boolean"},
+                        "BinaryCacheMaxArchiveBytes": {"type": "integer", "minimum": 1},
+                        "BinaryCacheMaxChecksumBytes": {"type": "integer", "minimum": 1},
+                        "BinaryCacheMaxExtractedBytes": {"type": "integer", "minimum": 1},
+                        "BinaryCacheTerraformBaseUrl": {"type": "string", "minLength": 1},
+                        "BinaryCacheTofuBaseUrl": {"type": "string", "minLength": 1},
+                        "BinaryCacheOpaBaseUrl": {"type": "string", "minLength": 1},
+                        "BinaryCacheInfracostBaseUrl": {"type": "string", "minLength": 1}
+                    }
+                },
                 "ephemeralExecution": {
                     "type": "object",
                     "properties": {
+                        "automountServiceAccountToken": {"type": "boolean"},
+                        "allowWorkspaceServiceAccountOverride": {"type": "boolean"},
+                        "allowedServiceAccounts": {"type": "array", "items": {"type": "string"}},
+                        "allowWorkspaceProxyEnvVars": {"type": "boolean"},
+                        "allowedJobEnvVars": {"type": "array", "items": {"type": "string"}},
+                        "allowWorkspaceConfigMapOverride": {"type": "boolean"},
+                        "allowWorkspacePvcOverride": {"type": "boolean"},
+                        "allowedPvcClaims": {"type": "array", "items": {"type": "string"}},
+                        "allowedConfigMapMountPaths": {"type":"array","items":{"type":"string","pattern":"^/."}},
+                        "allowedPluginCacheMountPaths": {"type":"array","items":{"type":"string","pattern":"^/."}},
+                        "allowedConfigMaps": {"type":"array","items":{"type":"string"}},
+                        "trustedCaConfigMap": {"type":"string"},
                         "activeDeadlineSeconds": {
                             "type": "string"
                         },
                         "backoffLimit": {
-                            "type": "string"
+                            "type": ["integer","string"], "minimum": 0, "pattern": "^[0-9]*$"
                         },
                         "configMapName": {
                             "type": [
@@ -103,10 +150,10 @@
                             }
                         },
                         "terminationGracePeriodSeconds": {
-                            "type": "string"
+                            "type": ["integer","string"], "minimum": 0, "pattern": "^[0-9]*$"
                         },
                         "ttlSecondsAfterFinished": {
-                            "type": "string"
+                            "type": ["integer","string"], "minimum": 0, "pattern": "^[0-9]*$"
                         }
                     }
                 },
@@ -526,6 +573,7 @@
                 "zeroSecret": {
                     "type": "object",
                     "properties": {
+                        "refreshLeadSeconds": {"type":"integer","minimum":0},
                         "enabled": {
                             "type": "boolean"
                         }
