@@ -237,8 +237,9 @@ Deploys [Terrakube](https://github.com/terrakube-io/terrakube) on Kubernetes.
 | storage.gcp.credentials | string | `""` | GCP JSON Credentials for the storage |
 | storage.gcp.projectId | string | `""` | GCP Project Id for the storage |
 | storage.httpBackend | bool | `true` | Enable Terraform HTTP state backend (requires Terrakube 2.34.0+) When true, executor wraps state storage with HttpTerraformStateImpl and delegates state sync to Terrakube API |
-| ui | object | `{"containerSecurityContext":{},"enabled":true,"existingSecret":false,"image":"azbuilder/terrakube-ui","imagePullSecrets":[],"initContainers":[],"podAnnotations":{},"podDisruptionBudget":{"enabled":false,"minAvailable":1},"podLabels":{},"replicaCount":"1","resources":{},"revisionHistoryLimit":3,"securityContext":{},"serviceAccountName":"","serviceAnnotations":{},"serviceType":"ClusterIP","version":""}` | UI Properties |
+| ui | object | `{"containerSecurityContext":{},"enableGravatar":true,"enabled":true,"existingSecret":false,"image":"azbuilder/terrakube-ui","imagePullSecrets":[],"initContainers":[],"podAnnotations":{},"podDisruptionBudget":{"enabled":false,"minAvailable":1},"podLabels":{},"replicaCount":"1","resources":{},"revisionHistoryLimit":3,"securityContext":{},"serviceAccountName":"","serviceAnnotations":{},"serviceType":"ClusterIP","version":""}` | UI Properties |
 | ui.containerSecurityContext | object | `{}` | Container security context for UI |
+| ui.enableGravatar | bool | `true` | Enable external Gravatar avatar lookups in the UI (set to false for air-gapped or sovereign deployments) |
 | ui.enabled | bool | `true` | Enable UI component deployment |
 | ui.existingSecret | bool | `false` | Use an existing Secret instead of the one the chart creates |
 | ui.image | string | `"azbuilder/terrakube-ui"` | UI image repository |

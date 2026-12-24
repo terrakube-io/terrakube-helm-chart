@@ -555,6 +555,8 @@ registry:
 ui:
   # -- Enable UI component deployment
   enabled: true
+  # -- Enable external Gravatar avatar lookups in the UI (set to false for air-gapped or sovereign deployments)
+  enableGravatar: true
   # -- Use an existing Secret instead of the one the chart creates
   existingSecret: false
   # -- UI image repository
