@@ -1,6 +1,6 @@
 # Opens and updates the release pull request: the next chart version in Chart.yaml
 # and the CHANGELOG, from the conventional commit titles since the last release.
-# Merging it changes charts/, which runs release.yml to publish. See RELEASING.md.
+# Merging it updates the manifest and runs release.yml to publish. See RELEASING.md.
 name: Release Please
 
 on:

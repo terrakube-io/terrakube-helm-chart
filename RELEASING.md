@@ -10,9 +10,9 @@ Published to:
 
 1. PRs are squash-merged to `main` with conventional commit titles.
 2. [`release-please.yml`](.github/workflows/release-please.yml) keeps a release PR open. It sets the next `version` in `charts/terrakube/Chart.yaml` and updates `charts/terrakube/CHANGELOG.md`.
-3. Merge the release PR to publish. [`release.yml`](.github/workflows/release.yml) pushes the chart to the OCI registry, runs chart-releaser (GitHub release, tag and Helm repository index), and marks the release PR as tagged.
+3. Merge the release PR to publish. The change to `.release-please-manifest.json` starts the publishing workflow on `main`. [`release.yml`](.github/workflows/release.yml) pushes the chart to the OCI registry, runs chart-releaser (GitHub release, tag and Helm repository index), and marks the release PR as tagged.
 
-To retry a failed publish, run **Release Charts** from the Actions tab. Existing versions are skipped.
+To retry a failed publish, run **Release Charts** from the Actions tab. Check that the selected revision matches the intended release. The workflow checks the name and version in `Chart.yaml` against the OCI registry and skips an existing version. If the registry cannot confirm whether the version exists, the workflow stops.
 
 ## Version bumps
 
