@@ -1,7 +1,5 @@
-# Publishes the chart when a change under charts/ lands on main. The chart version in
-# charts/terrakube/Chart.yaml decides the release: versions that already exist are
-# skipped. The version is bumped by the release pull request from release-please.yml.
-# See RELEASING.md.
+# The release PR updates the manifest. Ordinary chart edits keep the last published
+# version until then. See RELEASING.md for manual retries.
 name: Release Charts
 
 on:
@@ -9,7 +7,7 @@ on:
     branches:
       - main
     paths:
-      - 'charts/**'
+      - '.release-please-manifest.json'
   workflow_dispatch:
 
 # One release at a time, never cancelled mid-publish.
@@ -56,6 +54,7 @@ jobs:
         env:
           DOCKERHUB_NAMESPACE: ${{ vars.DOCKERHUB_NAMESPACE }}
         run: |
+          set -euo pipefail
           mkdir -p .oci-release-packages
           namespace="${DOCKERHUB_NAMESPACE,,}"
 
@@ -65,14 +64,29 @@ jobs:
           fi
 
           for dir in charts/*/; do
-            chart_name="terrakube-helm-chart"
-            chart_version="$(helm show chart "$dir" | awk -F': ' '$1 == "version" { print $2; exit }')"
+            metadata="$(helm show chart "$dir")"
+            chart_name="$(awk -F': ' '$1 == "name" { print $2 }' <<< "$metadata")"
+            chart_version="$(awk -F': ' '$1 == "version" { print $2 }' <<< "$metadata")"
+            expected="$(jq -er --arg path "${dir%/}" '.[$path]' .release-please-manifest.json)"
+            if [[ -z "$chart_name" || -z "$chart_version" || "$chart_version" != "$expected" ]]; then
+              echo "Check the chart name and release manifest for $dir."
+              exit 1
+            fi
+            # Helm infers the OCI basename from Chart.yaml when pushing.
             oci_ref="oci://registry-1.docker.io/${namespace}/${chart_name}"
 
-            if helm show chart "$oci_ref" --version "$chart_version" > /dev/null 2>&1; then
+            if probe="$(helm show chart "$oci_ref" --version "$chart_version" 2>&1)"; then
               echo "${chart_name} ${chart_version} already exists in Docker Hub, skipping OCI push."
               continue
             fi
+            # Only a missing manifest permits a new push. Stop on auth or transport errors.
+            case "$probe" in
+              *"/manifests/$chart_version"*'404 Not Found'*|*"/$chart_name:$chart_version: not found"*) ;;
+              *)
+                echo "Could not verify $chart_name $chart_version in Docker Hub."
+                exit 1
+                ;;
+            esac
 
             helm dependency build "$dir"
             package="$(helm package "$dir" --destination .oci-release-packages | awk -F': ' '/Successfully packaged chart and saved it to:/ { print $2 }')"
