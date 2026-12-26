@@ -225,6 +225,13 @@ valkey:
 
 # -- API properties
 api:
+  mcp:
+    # -- Enable the optional read-only MCP server.
+    enabled: false
+    # -- Pre-created Secret with a base64-encoded 32-byte (or longer) key under McpSecret.
+    existingSecret: ""
+    # -- Comma-separated trusted HTTPS OAuth client metadata URLs.
+    metadataUrls: ""
   # -- Use an existing Secret instead of the one the chart creates
   existingSecret: false
   # -- Enable API component deployment

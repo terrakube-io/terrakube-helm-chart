@@ -108,6 +108,11 @@ dex:
     # add https://terrakube.example.com to staticClients[].redirectURIs
 ```
 
+When enabling `api.mcp.enabled`, set `api.mcp.existingSecret` to a Secret with the dedicated
+`McpSecret` key. Add `https://terrakube.example.com/api/mcp-oauth/callback` to the Dex client's
+redirect URIs. Connect clients to `https://terrakube.example.com/api/mcp`. Both OAuth discovery
+paths are exact API routes under `/.well-known/`.
+
 `files/route-table.yaml` is a copy of `docs/single-domain/route-table.yaml` in
 [terrakube](https://github.com/terrakube-io/terrakube); CI fails when the two differ. See the
 [single-domain guide](https://docs.terrakube.io/getting-started/deployment/single-domain).
