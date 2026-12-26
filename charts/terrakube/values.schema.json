@@ -133,6 +133,20 @@
                 "loadSampleData": {
                     "type": "boolean"
                 },
+                "mcp": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "type": "boolean"
+                        },
+                        "existingSecret": {
+                            "type": "string"
+                        },
+                        "metadataUrls": {
+                            "type": "string"
+                        }
+                    }
+                },
                 "otel": {
                     "type": "object",
                     "properties": {
