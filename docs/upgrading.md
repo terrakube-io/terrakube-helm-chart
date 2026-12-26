@@ -2,6 +2,15 @@
 
 Always run `helm repo update` and review the values you override against the [values reference](../charts/terrakube/README.md#values).
 
+## Unreleased
+
+MCP is disabled by default. Existing installations need no changes. To enable it, deploy an API image
+with MCP support and register the broker callback on your Dex client. Use `https://<api-host>/mcp-oauth/callback`
+or `https://<shared-host>/api/mcp-oauth/callback` for [single-domain deployments](ingress.md#single-domain-deployment-experimental).
+Create a dedicated Secret with a `McpSecret` key containing a base64 encoding of at least 32 random bytes.
+Set `api.mcp.existingSecret` to its name and `api.mcp.enabled` to `true`. Keep the key stable across restarts
+and replicas. Replacing it invalidates existing registrations and grants.
+
 ## 4.7.18
 
 - The init container restart policy is configurable with `executor.initRestartPolicy`. `Always` uses a native sidecar on Kubernetes 1.29+.
