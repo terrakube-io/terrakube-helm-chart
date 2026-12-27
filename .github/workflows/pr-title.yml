@@ -3,9 +3,8 @@
 name: PR Title
 
 on:
-  # pull_request_target runs the check on fork pull requests. No pull request code is
-  # checked out or run.
-  pull_request_target:
+  # The title check only needs the PR metadata. Forks get a read-only token.
+  pull_request:
     types:
       - opened
       - edited
@@ -23,7 +22,7 @@ jobs:
     steps:
       - uses: amannn/action-semantic-pull-request@2252a14e810aa9b85c2d560bd7070c802206ecf6 # v6.1.2
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         with:
           types: |
             feat
