@@ -4,4 +4,4 @@ storage:
   aws:
     bucketName: "terrakube"
     region: "us-east-1"
-    enableRoleAuth: true
+    enableRoleAuthentication: true

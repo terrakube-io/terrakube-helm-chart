@@ -42,7 +42,7 @@ data:
   AwsStorageBucketName: '{{ .Values.storage.aws.bucketName }}'
   AwsStorageRegion: '{{ .Values.storage.aws.region }}'
   AwsEndpoint: ''
-  {{- if (.Values.storage.aws).enableRoleAuth }}
+  {{- if (.Values.storage.aws).enableRoleAuthentication }}
   AwsEnableRoleAuth: 'true'
   {{- end }}
   {{- end }}
