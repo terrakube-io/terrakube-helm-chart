@@ -1,5 +1,5 @@
 {{- $executor := .Values.executor -}}
-{{- if $executor.zeroSecret.enabled -}}
+{{- if ($executor.zeroSecret).enabled -}}
 {{- $custom := toJson (list $executor.env $executor.volumes $executor.initContainers $executor.volumeMounts) -}}
 {{- range $name := append ($executor.secrets | default list) "terrakube-executor-secrets" -}}
 {{- if contains (toJson $name) $custom -}}

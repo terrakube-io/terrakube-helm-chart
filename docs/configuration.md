@@ -1,0 +1,259 @@
+# Configuration
+
+## Node affinity, nodeSelector, taints and tolerations
+
+The API, Registry, Executor and UI support using affinity, taints and tolerations. Use the following examples as reference:
+
+### Example: API
+
+```yaml
+api:
+  enabled: true
+  replicaCount: "1"
+  serviceType: "ClusterIP"
+  resources:
+    limits:
+      cpu: 500m
+      memory: 1024Mi
+    requests:
+      cpu: 200m
+      memory: 256Mi
+  tolerations: # OPTIONAL
+  - key: "key1"
+    operator: "Equal"
+    value: "value1"
+    effect: "NoSchedule"
+  nodeSelector: # OPTIONAL
+    disktype: ssd
+  affinity:  # OPTIONAL
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+        - matchExpressions:
+          - key: name
+            operator: In
+            values:
+            - terrakube
+  properties:
+    databaseType: "POSTGRESQL"
+```
+
+## Custom CA certificates at runtime
+
+Add custom CA certificates to the Terrakube components:
+
+Example property ***security.caCerts***
+
+```yaml
+security:
+  .....
+  caCerts:
+    terrakubeDemo1.pem: |
+      -----BEGIN CERTIFICATE-----
+
+      CERTIFICATE DATA
+
+      -----END CERTIFICATE-----
+    terrakubeDemo2.pem: |
+      -----BEGIN CERTIFICATE-----
+
+      CERTIFICATE DATA
+
+      -----END CERTIFICATE-----
+  ....
+```
+
+Terrakube components configuration with custom CA certificates:
+
+```yaml
+## API properties
+api:
+  enabled: true
+  replicaCount: "1"
+  serviceType: "ClusterIP"
+  env:
+  - name: SERVICE_BINDING_ROOT
+    value: /mnt/platform/bindings
+  volumes:
+    - name: ca-certs
+      secret:
+        secretName: terrakube-ca-secrets
+        items:
+        - key: "terrakubeDemo1.pem"
+          path: "terrakubeDemo1.pem"
+        - key: "terrakubeDemo2.pem"
+          path: "terrakubeDemo2.pem"
+        - key: "type"
+          path: "type"
+  volumeMounts:
+  - name: ca-certs
+    mountPath: /mnt/platform/bindings/ca-certificates
+    readOnly: true
+  properties:
+    databaseType: "POSTGRESQL"
+
+
+## Executor properties
+executor:
+  enabled: true
+  replicaCount: "1"
+  serviceType: "ClusterIP"
+  env:
+  - name: SERVICE_BINDING_ROOT
+    value: /mnt/platform/bindings
+  volumes:
+    - name: ca-certs
+      secret:
+        secretName: terrakube-ca-secrets
+        items:
+        - key: "terrakubeDemo1.pem"
+          path: "terrakubeDemo1.pem"
+        - key: "terrakubeDemo2.pem"
+          path: "terrakubeDemo2.pem"
+        - key: "type"
+          path: "type"
+  volumeMounts:
+  - name: ca-certs
+    mountPath: /mnt/platform/bindings/ca-certificates
+    readOnly: true
+  properties:
+    toolsRepository: "https://github.com/terrakube-io/terrakube-extensions"
+    toolsBranch: "main"
+
+## Registry properties
+registry:
+  enabled: true
+  replicaCount: "1"
+  serviceType: "ClusterIP"
+  env:
+  - name: SERVICE_BINDING_ROOT
+    value: /mnt/platform/bindings
+  volumes:
+    - name: ca-certs
+      secret:
+        secretName: terrakube-ca-secrets
+        items:
+        - key: "terrakubeDemo1.pem"
+          path: "terrakubeDemo1.pem"
+        - key: "terrakubeDemo2.pem"
+          path: "terrakubeDemo2.pem"
+        - key: "type"
+          path: "type"
+  volumeMounts:
+  - name: ca-certs
+    mountPath: /mnt/platform/bindings/ca-certificates
+    readOnly: true
+```
+
+If the configuration is correct the pods log will show something like this:
+
+```text
+Added 2 additional CA certificate(s) to system truststore
+```
+
+## Enable OTEL for Terrakube components
+
+To enable OTEL for Terrakube components use the following configuration example:
+
+```yaml
+## API properties
+api:
+  enabled: true
+  replicaCount: "1"
+  serviceType: "ClusterIP"
+  otel:
+    enabled: true
+    metrics:
+      port: 8081
+      host:
+    traces:
+      type: jaeger # or zipkin
+      endpoint: http://jaeger-collector:14268/api/traces
+
+
+## Executor properties
+executor:
+  enabled: true
+  replicaCount: "1"
+  serviceType: "ClusterIP"
+  otel:
+    enabled: true
+    metrics:
+      port: 8081
+      host:
+    traces:
+      type: zipkin # or jaeger
+      endpoint: zipkin:9411/api/v2/spans
+
+## Registry properties
+registry:
+  enabled: true
+  replicaCount: "1"
+  serviceType: "ClusterIP"
+  otel:
+    enabled: false # or true
+    metrics:
+      port: 8081
+      host:
+    traces:
+      type: zipkin # or jaeger
+      endpoint: zipkin:9411/api/v2/spans
+```
+
+## Dynamic credentials
+
+To enable the feature use the following:
+
+```yaml
+api:
+  dynamicCredentials:
+    enabled: true
+    publicKey: |
+      -----BEGIN PUBLIC KEY-----
+      REDACTED
+      -----END PUBLIC KEY-----
+    privateKey: |
+      -----BEGIN PRIVATE KEY-----
+      REDACTED
+      -----END PRIVATE KEY-----
+  volumes:
+    - name: dynamic-credentials
+      secret:
+        secretName: terrakube-dynamic-credentials
+        items:
+          - key: public-key.pem
+            path: public-key.pem
+          - key: private-key.pem
+            path: private-key.pem
+  volumeMounts:
+  - name: dynamic-credentials
+    mountPath: /etc/terrakube/credentials
+    readOnly: true
+```
+
+## Zero-secret executor
+
+Legacy authentication is the default. Upgrade the API and registry before switching workers. Drain old jobs, then set `executor.zeroSecret.enabled=true` with compatible images. Persistent workers omit the legacy Secret even with `emptyDirSecret` enabled. External executor ConfigMaps must supply the same mode settings as the generated one. Remove credential overrides first.
+
+With `api.ephemeralExecution.enabled=true`, the API also needs Secret creation in the release namespace. External RBAC must grant `create` only on Secrets plus the Job permissions from `charts/terrakube/templates/rbac-api.yaml`. Prefer a dedicated namespace. Restrict Pod creation, exec and Secret access. Executor accounts need no extra permissions. Kubernetes collects each claim Secret with its Job. For rollback drain workers and restore legacy credentials before switching modes.
+
+Under `api.ephemeralExecution`, use `allowedConfigMaps` for trusted sources and `allowedConfigMapMountPaths` or `allowedPluginCacheMountPaths` for exact additional destinations. For the read-only CA binding also set `trustedCaConfigMap` to the allowed certificate map. Run `bash charts/terrakube/test-zero-secret.sh` after building chart dependencies.
+
+See the [executor rollout guide](https://github.com/terrakube-io/terrakube/blob/main/docs/ops/zero-secret-executor.md) for the matching application release. Configure cache and token limits under `api.executorGateway`. For example, to rebuild the cache on first use and enable an ephemeral pool alongside the persistent executor, use the following values with compatible images:
+
+```yaml
+executor:
+  zeroSecret:
+    enabled: true
+api:
+  serviceAccountName: terrakube-api
+  executorGateway:
+    BinaryCacheTrustExisting: false
+    BinaryCacheWarmDays: 30
+  ephemeralExecution:
+    enabled: true
+    allowedConfigMaps: [worker-ca]
+    trustedCaConfigMap: worker-ca
+    allowedConfigMapMountPaths: [/opt/project/config]
+    allowedJobEnvVars: [PROJECT_SETTING]
+```

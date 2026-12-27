@@ -88,7 +88,7 @@ spec:
         - name: ExecutorEphemeralTrustedCaConfigMap
           value: {{ . | quote }}
         {{- end }}
-        {{- if and .Values.executor.zeroSecret.enabled (not .Values.api.ephemeralExecution.configMapName) }}
+        {{- if and (.Values.executor.zeroSecret).enabled (not .Values.api.ephemeralExecution.configMapName) }}
         - name: ExecutorEphemeralConfigMap
           value: terrakube-executor-config
         {{- else if .Values.api.ephemeralExecution.configMapName }}
