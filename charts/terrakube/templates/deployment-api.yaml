@@ -1,4 +1,3 @@
-{{- $revision := include "terrakube.vcsRollout" . -}}
 {{- if .Values.api.enabled -}}
 apiVersion: apps/v1
 kind: Deployment
@@ -7,6 +6,19 @@ metadata:
   labels:
     {{- include "terrakube.labels" . | nindent 4 }}
 spec:
+  {{- $strategy := default "auto" .Values.api.deploymentStrategy }}
+  {{- $version := default .Chart.AppVersion .Values.api.version | toString }}
+  {{- /* Unknown tags may contain the new Quartz class. Drain old replicas by default. */}}
+  {{- $legacy := and (regexMatch "^v?[0-9]+[.][0-9]+[.][0-9]+([-+][a-zA-Z0-9.+-]+)?$" $version) (semverCompare "<2.35.0-0" $version) }}
+  {{- if or (eq $strategy "Recreate") (and (eq $strategy "auto") (not $legacy)) }}
+  strategy:
+    type: Recreate
+    # Clear the previous Deployment's default rollingUpdate settings on upgrade.
+    rollingUpdate: null
+  {{- else if eq $strategy "RollingUpdate" }}
+  strategy:
+    type: RollingUpdate
+  {{- end }}
   replicas: {{ .Values.api.replicaCount }}
   revisionHistoryLimit: {{ .Values.api.revisionHistoryLimit | default 3 }}
   selector:
@@ -22,9 +34,6 @@ spec:
       annotations:
         {{- with .Values.api.podAnnotations }}
         {{- toYaml . | nindent 8 }}
-        {{- end }}
-        {{- if $revision }}
-        terrakube.io/vcs-rollout: {{ $revision | quote }}
         {{- end }}
         checksum/config: {{ include (print $.Template.BasePath "/secrets-api.yaml") . | sha256sum }}
         checksum/configmap: {{ include (print $.Template.BasePath "/configMap-api.yaml") . | sha256sum }}
@@ -54,21 +63,6 @@ spec:
           containerPort: {{ .Values.api.otel.metrics.port | default "9464" }}
         {{- end }}
         env:
-        {{- if $revision }}
-        - name: IO_TERRAKUBE_VCS_RECOVERY_ROLLOUT
-          value: {{ $revision | quote }}
-        - name: IO_TERRAKUBE_VCS_RECOVERY_POD
-          valueFrom:
-            fieldRef:
-              fieldPath: metadata.uid
-        {{- else if eq .Values.api.oauthMigration.mode "disabled" }}
-        - name: IO_TERRAKUBE_VCS_RECOVERY_ENABLED
-          value: "false"
-        {{- else if not (regexMatch "^v?[0-9]+[.][0-9]+[.][0-9]+([-+][a-zA-Z0-9.+-]+)?$" (default .Chart.AppVersion .Values.api.version | toString)) }}
-        # Unknown tags stay on legacy scheduling until explicitly opted in.
-        - name: IO_TERRAKUBE_VCS_RECOVERY_ROLLOUT
-          value: "unverified"
-        {{- end }}
         {{- if .Values.api.ephemeralExecution.enabled }}
         - name: ExecutorEphemeralNamespace
           value: {{ .Release.Namespace }}
@@ -121,11 +115,6 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
         volumeMounts:
-        {{- if $revision }}
-        - name: vcs-rollout
-          mountPath: /var/run/terrakube-rollout
-          readOnly: true
-        {{- end }}
         {{- if .Values.security.caCerts }}
         - name: ca-certs
           mountPath: /mnt/platform/bindings/ca-certificates
@@ -181,11 +170,6 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       volumes:
-      {{- if $revision }}
-      - name: vcs-rollout
-        configMap:
-          name: terrakube-vcs-{{ $revision }}
-      {{- end }}
       {{- if .Values.security.caCerts }}
       - name: ca-certs
         secret:

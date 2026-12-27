@@ -102,11 +102,3 @@ True when single-domain mode is on; per-component ingresses and routes are then 
 {{- define "terrakube.singleDomain" -}}
 {{- if and .Values.ingress.singleDomain .Values.ingress.singleDomain.enabled }}true{{ end }}
 {{- end }}
-
-{{- define "terrakube.vcsRollout" -}}
-{{- $version := default .Chart.AppVersion .Values.api.version | toString -}}
-{{- $mode := .Values.api.oauthMigration.mode -}}
-{{- if or (eq $mode "enabled") (and (eq $mode "auto") (regexMatch "^v?[0-9]+[.][0-9]+[.][0-9]+([-+][a-zA-Z0-9.+-]+)?$" $version) (semverCompare ">=2.35.0-0" $version)) -}}
-{{- printf "%s:%s/%s/%s/%s" .Values.api.image $version .Values.api.oauthMigration.image (.Files.Get "files/verify-vcs-rollout.py") (toJson (default .Values.global.imagePullSecrets .Values.api.imagePullSecrets)) | sha256sum | trunc 16 -}}
-{{- end -}}
-{{- end -}}

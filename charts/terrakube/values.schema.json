@@ -5,12 +5,9 @@
         "api": {
             "type": "object",
             "properties": {
-                "oauthMigration": {
-                    "type": "object",
-                    "properties": {
-                        "mode": { "type": "string", "enum": ["auto", "enabled", "disabled"] },
-                        "image": { "type": "string", "minLength": 1 }
-                    }
+                "deploymentStrategy": {
+                    "type": "string",
+                    "enum": ["auto", "Recreate", "RollingUpdate"]
                 },
                 "automountServiceAccountToken": {
                     "type": "boolean"

@@ -2,30 +2,32 @@
 
 Always run `helm repo update` and review the values you override against the [values reference](../charts/terrakube/README.md#values).
 
-## Terrakube API 2.35.0
+## API upgrade from 2.34.x to 2.35.0 or later
 
-Upgrade the chart together with the API. Set `api.version=2.35.0` while the
-chart still defaults to 2.34.x. Keep the other application versions aligned.
-Use one Helm release and API Deployment per database. Disable automatic
-downgrades. Never roll back the image alone after the shared job registers.
+Plan brief API downtime. Deploy this chart with the new API image in the same
+upgrade. While the chart defaults to 2.34.x, set `api.version=2.35.0` and
+align the other component versions. Disable automatic rollback to 2.34.x.
+Keep one API Deployment per database and stop any external API replicas.
 
-With `api.oauthMigration.mode=auto`, versioned API images from 2.35.0 use a
-one-time verifier Job. For a compatible custom image tag, set the mode to
-`enabled`. Never force it for 2.34.x. The verifier image can be mirrored with
-`api.oauthMigration.image` and must provide Python 3. The Job uses its own
-ServiceAccount, with permission to read the named API Deployment, list
-namespace pods and patch one ConfigMap. Allow access to the Kubernetes API.
-Keep the ConfigMap's `data.approved` value under verifier control in GitOps.
+With `api.deploymentStrategy=auto`, API versions before 2.35.0 retain the
+Kubernetes default. Newer versions and unrecognized image tags use
+`Recreate`. For a custom build with a legacy version number, explicitly set
+`api.deploymentStrategy=Recreate`. Check the rendered API Deployment before
+upgrading. Kubernetes must terminate the old API pods before the first new
+pod registers a Quartz class that older releases cannot load.
 
-During rollout the individual OAuth schedules continue. Once all old API pods
-are gone, the verifier approves the new pods. Watch for the API log message
-`Completed migration to clustered VCS OAuth recovery`. If the Job reaches
-its 15-minute deadline, fix the rollout, delete the failed verifier Job and
-reapply the release. For a rollback, drain all replicas and start one isolated
-2.35.0 API with `api.oauthMigration.mode=disabled` to remove the shared job.
-Verify removal before restoring 2.34.x. Follow the
+The API keeps individual schedules until the shared job successfully scans
+the database. Check Redis and database connectivity if the switch stalls.
+Once the API logs `Completed migration to clustered VCS OAuth recovery`,
+set `api.deploymentStrategy=RollingUpdate` for future upgrades between
+compatible versions. With `auto`, later API pod template changes still use
+`Recreate`. Other components keep their previous strategies.
+
+For a downgrade, stop all API workers and remove the shared Quartz job with
+one isolated 2.35.0 replica using `IO_TERRAKUBE_VCS_RECOVERY_ENABLED=false`.
+Verify removal before starting 2.34.x. Follow the
 [API rollback guide](https://github.com/terrakube-io/terrakube/blob/2.35.0/docs/contributing/vcs-oauth-recovery.md#manual-rollback-to-234x)
-to restore missing schedules through Connect.
+to restore affected schedules using Connect.
 
 ## 4.7.18
 

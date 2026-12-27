@@ -225,15 +225,12 @@ valkey:
 
 # -- API properties
 api:
-  oauthMigration:
-    # -- Verify API rollout before switching OAuth schedules (auto for 2.35.0+, enabled for custom builds, disabled for offline rollback)
-    mode: auto
-    # -- Python 3 image for the one-time API rollout verifier
-    image: python:3.13-alpine
   # -- Use an existing Secret instead of the one the chart creates
   existingSecret: false
   # -- Enable API component deployment
   enabled: true
+  # -- API Deployment strategy. auto uses Recreate for 2.35.0+ and custom tags. Set RollingUpdate after OAuth migration.
+  deploymentStrategy: auto
   # -- API image repository
   image: azbuilder/api-server
   # -- Terrakube API version
