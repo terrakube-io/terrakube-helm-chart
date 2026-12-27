@@ -1,0 +1,6 @@
+# GCP storage without a JSON key. The components use Application Default Credentials.
+storage:
+  defaultStorage: false
+  gcp:
+    projectId: "example-project"
+    bucketName: "terrakube"

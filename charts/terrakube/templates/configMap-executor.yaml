@@ -31,6 +31,7 @@ data:
   TerrakubeRedisHostname: '{{ .Values.api.properties.redisHostname }}'
   {{- end }}
 
+  {{- include "terrakube.validateStorage" . }}
   {{- if .Values.storage.defaultStorage }}
 
   #AWS S3 Storage using MINIO

@@ -102,3 +102,28 @@ True when single-domain mode is on; per-component ingresses and routes are then 
 {{- define "terrakube.singleDomain" -}}
 {{- if and .Values.ingress.singleDomain .Values.ingress.singleDomain.enabled }}true{{ end }}
 {{- end }}
+
+{{/*
+Fails when storage.defaultStorage is false and more than one storage backend is configured.
+Each backend writes the same keys in the api, executor and registry ConfigMaps.
+*/}}
+{{- define "terrakube.validateStorage" -}}
+{{- if not .Values.storage.defaultStorage }}
+{{- $backends := list }}
+{{- if and (.Values.storage.azure).storageAccountName (.Values.storage.azure).storageAccountAccessKey }}
+{{- $backends = append $backends "storage.azure" }}
+{{- end }}
+{{- if and (.Values.storage.aws).bucketName (.Values.storage.aws).region }}
+{{- $backends = append $backends "storage.aws" }}
+{{- end }}
+{{- if and (.Values.storage.minio).bucketName (.Values.storage.minio).accessKey (.Values.storage.minio).secretKey (.Values.storage.minio).endpoint }}
+{{- $backends = append $backends "storage.minio" }}
+{{- end }}
+{{- if and (.Values.storage.gcp).projectId (.Values.storage.gcp).bucketName }}
+{{- $backends = append $backends "storage.gcp" }}
+{{- end }}
+{{- if gt (len $backends) 1 }}
+{{- fail (printf "storage: set only one of storage.azure, storage.aws, storage.minio or storage.gcp when storage.defaultStorage is false (got %s)" (join ", " $backends)) }}
+{{- end }}
+{{- end }}
+{{- end }}
