@@ -64,6 +64,18 @@ jobs:
             echo "::endgroup::"
           done
 
+      # S3 next to a GCP project and bucket without a key must fail instead of rendering both.
+      - name: helm template rejects more than one storage backend
+        run: |
+          if output=$(helm template terrakube charts/terrakube \
+            --values .github/ci-values/storage-gcp.yaml \
+            --set storage.aws.bucketName=terrakube,storage.aws.region=us-east-1 2>&1); then
+            echo "::error::helm template rendered storage.aws and storage.gcp together"
+            exit 1
+          fi
+          echo "${output}"
+          grep -qF "(got storage.aws, storage.gcp)" <<<"${output}"
+
       # Fails when a chart changed without a version bump in Chart.yaml.
       - name: chart-testing lint
         run: ct lint --config ct.yaml --target-branch "${{ github.event.pull_request.base.ref || 'main' }}"
@@ -96,6 +108,7 @@ jobs:
           - ingress-gatewayapi
           - external-services
           - single-domain
+          - storage-gcp
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0

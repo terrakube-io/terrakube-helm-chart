@@ -34,6 +34,7 @@ data:
   TerrakubeRedisHostname: '{{ .Values.api.properties.redisHostname }}'
   {{- end }}
 
+  {{- include "terrakube.validateStorage" . }}
   {{- if .Values.storage.defaultStorage }}
 
   #AWS S3 Storage
@@ -66,7 +67,7 @@ data:
   AwsEndpoint: '{{ .Values.storage.minio.endpoint }}'
   {{- end }}
 
-  {{- if and (.Values.storage.gcp).projectId (.Values.storage.gcp).bucketName (.Values.storage.gcp).credentials }}
+  {{- if and (.Values.storage.gcp).projectId (.Values.storage.gcp).bucketName }}
   #GCP Storage Bucket
   StorageType: 'GCP'
   GcpStorageProjectId: '{{ .Values.storage.gcp.projectId }}'

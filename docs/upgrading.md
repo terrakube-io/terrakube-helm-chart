@@ -2,6 +2,11 @@
 
 Always run `helm repo update` and review the values you override against the [values reference](../charts/terrakube/README.md#values).
 
+## Unreleased
+
+- GCP storage is used when `storage.gcp.projectId` and `storage.gcp.bucketName` are set, even if `storage.gcp.credentials` is empty. Without a key the components use Google Application Default Credentials, which needs Terrakube 2.35.0 or later.
+- With `storage.defaultStorage: false`, rendering fails when more than one of `storage.azure`, `storage.aws`, `storage.minio` and `storage.gcp` is configured. Clear the values of the backends you do not use, for example a GCP project and bucket left next to an S3 bucket.
+
 ## 4.7.18
 
 - The init container restart policy is configurable with `executor.initRestartPolicy`. `Always` uses a native sidecar on Kubernetes 1.29+.
