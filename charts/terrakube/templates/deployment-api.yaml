@@ -7,10 +7,14 @@ metadata:
     {{- include "terrakube.labels" . | nindent 4 }}
 spec:
   {{- $strategy := default "auto" .Values.api.deploymentStrategy }}
+  {{- if eq $strategy "auto" }}
+  {{- /* Only recognised pre-migration tags can safely use the Kubernetes default. */}}
   {{- $version := default .Chart.AppVersion .Values.api.version | toString }}
-  {{- /* Unknown tags may contain the new Quartz class. Drain old replicas by default. */}}
-  {{- $legacy := and (regexMatch "^v?[0-9]+[.][0-9]+[.][0-9]+([-+][a-zA-Z0-9.+-]+)?$" $version) (semverCompare "<2.35.0-0" $version) }}
-  {{- if or (eq $strategy "Recreate") (and (eq $strategy "auto") (not $legacy)) }}
+  {{- $identifier := "(0|[1-9][0-9]*|[0-9]*[a-zA-Z-][a-zA-Z0-9-]*)" }}
+  {{- $legacy := printf "^v?((0|1)[.](0|[1-9][0-9]*)|2[.]([0-9]|[12][0-9]|3[0-4]))[.](0|[1-9][0-9]*)(-%s([.]%s)*)?$" $identifier $identifier }}
+  {{- $strategy = ternary "default" "Recreate" (regexMatch $legacy $version) }}
+  {{- end }}
+  {{- if eq $strategy "Recreate" }}
   strategy:
     type: Recreate
     # Clear the previous Deployment's default rollingUpdate settings on upgrade.

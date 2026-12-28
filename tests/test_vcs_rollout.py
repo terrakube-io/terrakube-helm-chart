@@ -27,11 +27,16 @@ class RolloutTest(unittest.TestCase):
         self.assertNotIn("strategy", render("2.34.3")[API])
 
     def test_default_drains_old_api_even_when_skipping_a_release(self):
-        for version in ["2.35.0", "v2.35.0-rc.1", "2.36.0", "custom"]:
+        for version in ["2.35.0", "v2.35.0-rc.1", "2.36.0", "custom", "2.35.0-01", "2.34.3-01"]:
             with self.subTest(version=version):
                 api = render(version)[API]
                 self.assertEqual(api["strategy"], {"type": "Recreate", "rollingUpdate": None})
                 self.assertEqual(api["replicas"], 3)
+
+    def test_explicit_strategy_accepts_non_semver_image_tags(self):
+        for strategy in ["RollingUpdate", "Recreate"]:
+            with self.subTest(strategy=strategy):
+                self.assertEqual(render("2.35.0-01", strategy)[API]["strategy"]["type"], strategy)
 
     def test_operator_can_select_strategy(self):
         self.assertEqual(render("2.34.0", "Recreate")[API]["strategy"]["type"], "Recreate")
