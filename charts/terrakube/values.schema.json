@@ -1484,6 +1484,12 @@
         "ui": {
             "type": "object",
             "properties": {
+                "command": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "containerSecurityContext": {
                     "type": "object"
                 },
@@ -1505,8 +1511,23 @@
                 "enabled": {
                     "type": "boolean"
                 },
+                "existingConfigMap": {
+                    "type": "string"
+                },
                 "existingSecret": {
                     "type": "boolean"
+                },
+                "extraVolumeMounts": {
+                    "type": "array",
+                    "items": {
+                        "type": "object"
+                    }
+                },
+                "extraVolumes": {
+                    "type": "array",
+                    "items": {
+                        "type": "object"
+                    }
                 },
                 "image": {
                     "type": "string"
@@ -1532,6 +1553,9 @@
                     }
                 },
                 "podLabels": {
+                    "type": "object"
+                },
+                "readinessProbe": {
                     "type": "object"
                 },
                 "replicaCount": {

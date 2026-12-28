@@ -559,6 +559,16 @@ ui:
   enabled: true
   # -- Use an existing Secret instead of the one the chart creates
   existingSecret: false
+  # -- ConfigMap containing env-config.js. Cannot be combined with existingSecret.
+  existingConfigMap: ""
+  # -- Override the UI container entrypoint
+  command: []
+  # -- Additional volumes for the UI pod
+  extraVolumes: []
+  # -- Additional mounts for the UI container
+  extraVolumeMounts: []
+  # -- Readiness probe for the UI container
+  readinessProbe: {}
   # -- UI image repository
   image: azbuilder/terrakube-ui
   # -- Terrakube UI version

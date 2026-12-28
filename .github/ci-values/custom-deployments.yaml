@@ -7,3 +7,15 @@ ui:
     rollingUpdate:
       maxUnavailable: 1
       maxSurge: 0
+  existingConfigMap: web-settings
+  command: ["nginx", "-g", "daemon off;"]
+  extraVolumes:
+    - name: scratch
+      emptyDir: {}
+  extraVolumeMounts:
+    - name: scratch
+      mountPath: /tmp
+  readinessProbe:
+    httpGet:
+      path: /
+      port: 8080

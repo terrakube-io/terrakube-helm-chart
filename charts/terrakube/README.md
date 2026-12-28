@@ -238,11 +238,15 @@ Deploys [Terrakube](https://github.com/terrakube-io/terrakube) on Kubernetes.
 | storage.gcp.credentials | string | `""` | GCP JSON Credentials for the storage |
 | storage.gcp.projectId | string | `""` | GCP Project Id for the storage |
 | storage.httpBackend | bool | `true` | Enable Terraform HTTP state backend (requires Terrakube 2.34.0+) When true, executor wraps state storage with HttpTerraformStateImpl and delegates state sync to Terrakube API |
-| ui | object | `{"containerSecurityContext":{},"deploymentStrategy":{},"enabled":true,"existingSecret":false,"image":"azbuilder/terrakube-ui","imagePullSecrets":[],"initContainers":[],"podAnnotations":{},"podDisruptionBudget":{"enabled":false,"minAvailable":1},"podLabels":{},"replicaCount":"1","resources":{},"revisionHistoryLimit":3,"securityContext":{},"serviceAccountName":"","serviceAnnotations":{},"serviceType":"ClusterIP","version":""}` | UI Properties |
+| ui | object | `{"command":[],"containerSecurityContext":{},"deploymentStrategy":{},"enabled":true,"existingConfigMap":"","existingSecret":false,"extraVolumeMounts":[],"extraVolumes":[],"image":"azbuilder/terrakube-ui","imagePullSecrets":[],"initContainers":[],"podAnnotations":{},"podDisruptionBudget":{"enabled":false,"minAvailable":1},"podLabels":{},"readinessProbe":{},"replicaCount":"1","resources":{},"revisionHistoryLimit":3,"securityContext":{},"serviceAccountName":"","serviceAnnotations":{},"serviceType":"ClusterIP","version":""}` | UI Properties |
+| ui.command | list | `[]` | Override the UI container entrypoint |
 | ui.containerSecurityContext | object | `{}` | Container security context for UI |
 | ui.deploymentStrategy | object | `{}` | Deployment strategy for the UI pods. Leave empty to use the Kubernetes default. |
 | ui.enabled | bool | `true` | Enable UI component deployment |
+| ui.existingConfigMap | string | `""` | ConfigMap containing env-config.js. Cannot be combined with existingSecret. |
 | ui.existingSecret | bool | `false` | Use an existing Secret instead of the one the chart creates |
+| ui.extraVolumeMounts | list | `[]` | Additional mounts for the UI container |
+| ui.extraVolumes | list | `[]` | Additional volumes for the UI pod |
 | ui.image | string | `"azbuilder/terrakube-ui"` | UI image repository |
 | ui.imagePullSecrets | list | `[]` | Specific Secret used to pull images from private repository |
 | ui.initContainers | list | `[]` | Init containers for UI deployment |
@@ -250,6 +254,7 @@ Deploys [Terrakube](https://github.com/terrakube-io/terrakube) on Kubernetes.
 | ui.podDisruptionBudget.enabled | bool | `false` | Create a PodDisruptionBudget |
 | ui.podDisruptionBudget.minAvailable | int | `1` | Minimum available pods, integer or percentage. Mutually exclusive with maxUnavailable |
 | ui.podLabels | object | `{}` | Extra labels for the pods |
+| ui.readinessProbe | object | `{}` | Readiness probe for the UI container |
 | ui.replicaCount | string | `"1"` | Number of UI pod replicas |
 | ui.resources | object | `{}` | Container resource requests and limits |
 | ui.revisionHistoryLimit | int | `3` | Number of old ReplicaSets to keep |
