@@ -123,10 +123,7 @@
                             "type": ["integer","string"], "minimum": 0, "pattern": "^[0-9]*$"
                         },
                         "configMapName": {
-                            "type": [
-                                "string",
-                                "array"
-                            ],
+                            "type": ["string", "array"],
                             "items": {
                                 "type": "string"
                             }
@@ -1454,6 +1451,9 @@
                             "type": "string"
                         },
                         "region": {
+                            "type": "string"
+                        },
+                        "endpoint": {
                             "type": "string"
                         },
                         "secretKey": {
