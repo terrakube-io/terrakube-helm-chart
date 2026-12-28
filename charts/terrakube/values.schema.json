@@ -5,6 +5,10 @@
         "api": {
             "type": "object",
             "properties": {
+                "deploymentStrategy": {
+                    "type": "string",
+                    "enum": ["auto", "Recreate", "RollingUpdate"]
+                },
                 "automountServiceAccountToken": {
                     "type": "boolean"
                 },

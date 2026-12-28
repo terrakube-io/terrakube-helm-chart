@@ -229,6 +229,8 @@ api:
   existingSecret: false
   # -- Enable API component deployment
   enabled: true
+  # -- API Deployment strategy. auto uses Recreate for 2.35.0+ and custom tags. Set RollingUpdate after OAuth migration.
+  deploymentStrategy: auto
   # -- API image repository
   image: azbuilder/api-server
   # -- Terrakube API version
