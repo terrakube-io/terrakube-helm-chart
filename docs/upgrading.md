@@ -8,6 +8,41 @@ Always run `helm repo update` and review the values you override against the [va
 - Before enabling `executor.zeroSecret.enabled: true`, upgrade the API and registry to compatible images and drain legacy jobs.
 - When enabling `executor.zeroSecret.enabled: true` together with `api.ephemeralExecution.enabled: true`, the API Role requires `create` permission on Secrets in the release namespace (handled automatically by `templates/rbac-api.yaml`).
 
+## API upgrade from 2.34.x to 2.35.0 or later
+
+Take matching PostgreSQL and object storage backups before upgrading.
+Plan brief API downtime. Deploy this chart with the new API image in the same
+upgrade. While the chart defaults to 2.34.x, set `api.version=2.35.0` and
+align the other component versions. Disable automatic rollback to 2.34.x.
+Keep one API Deployment per database and stop any external API replicas.
+
+With `api.deploymentStrategy=auto`, API versions before 2.35.0 retain the
+Kubernetes default. Newer versions and unrecognized image tags use
+`Recreate`. For a custom build with a legacy version number, explicitly set
+`api.deploymentStrategy=Recreate`. Check the rendered API Deployment before
+upgrading. Kubernetes must terminate the old API pods before the first new
+pod registers a Quartz class that older releases cannot load.
+
+The API keeps individual schedules until the shared job successfully scans
+the database. Check Redis and database connectivity if the switch stalls.
+Once the API logs `Completed migration to clustered VCS OAuth recovery`,
+set `api.deploymentStrategy=RollingUpdate` for future upgrades between
+compatible versions. With `auto`, later API pod template changes still use
+`Recreate`. Other components keep their previous strategies.
+
+Do not restart 2.34.4 against the upgraded database. Our upgrade test recorded
+44 additional Liquibase changesets. Even after draining the API and setting
+`IO_TERRAKUBE_VCS_RECOVERY_ENABLED=false`, Quartz retained both
+`WorkspaceDriftEvaluationJob` and `RepoWebhookOrphanSweepJob`.
+The 2.34.4 API cannot load either job.
+
+To roll back, stop writes, drain API and executor pods and isolate the upgraded
+Redis instance.
+Restore PostgreSQL and object storage from the same pre-upgrade point. Reconcile
+later writes and rotated credentials before reopening traffic. The
+[VCS OAuth recovery guide](https://github.com/terrakube-io/terrakube/blob/710f6b656bf4d8651957aefadceef5504deb6e05/docs/contributing/vcs-oauth-recovery.md#manual-rollback-to-234x)
+covers OAuth schedules only.
+
 ## Terrakube 2.34.4
 
 For an upgrade from 2.34.3, keep your current hostnames and leave `ingress.singleDomain.enabled` and `executor.zeroSecret.enabled` off. Zero-secret execution requires compatible API, registry and executor images from 2.35 or later. The experimental single-domain option requires a core version that supports `TerrakubePublicUrl`.
