@@ -2,6 +2,12 @@
 
 Always run `helm repo update` and review the values you override against the [values reference](../charts/terrakube/README.md#values).
 
+## 4.7.21
+
+The default Terrakube images move from 2.34.3 to [2.34.4](https://github.com/terrakube-io/terrakube/releases/tag/2.34.4). If you pin images, update `api.version`, `executor.version`, `registry.version` and `ui.version` together. Check the image on a new ephemeral Job and test GitHub webhook delivery. New and replacement hooks verify TLS by default.
+
+If you used `latest`, check the running version first. Keep any installation that has already run a 2.35 beta on its current 2.35 version.
+
 ## 4.7.18
 
 - The init container restart policy is configurable with `executor.initRestartPolicy`. `Always` uses a native sidecar on Kubernetes 1.29+.
