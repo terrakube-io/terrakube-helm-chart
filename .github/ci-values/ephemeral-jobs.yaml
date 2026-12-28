@@ -1,0 +1,8 @@
+api:
+  serviceAccountName: scheduler
+  ephemeralExecution:
+    enabled: true
+    namespace: jobs
+    secretName: ["terrakube-executor-secrets", "runner-config"]
+  rbac:
+    jobVerbs: ["create", "patch"]

@@ -143,6 +143,11 @@
                         "podAnnotations": {
                             "type": "object"
                         },
+                        "namespace": {
+                            "type": "string",
+                            "maxLength": 63,
+                            "pattern": "^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+                        },
                         "secretName": {
                             "type": "array",
                             "items": {
@@ -279,6 +284,23 @@
                         },
                         "roleBindingName": {
                             "type": "string"
+                        },
+                        "jobVerbs": {
+                            "type": "array",
+                            "minItems": 1,
+                            "uniqueItems": true,
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "get",
+                                    "list",
+                                    "watch",
+                                    "create",
+                                    "update",
+                                    "patch",
+                                    "delete"
+                                ]
+                            }
                         },
                         "roleName": {
                             "type": "string"

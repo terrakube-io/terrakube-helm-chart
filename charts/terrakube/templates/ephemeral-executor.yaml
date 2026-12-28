@@ -1,0 +1,12 @@
+{{- $jobs := .Values.api.ephemeralExecution -}}
+{{- $namespace := $jobs.namespace | default .Release.Namespace -}}
+{{- if and .Values.api.enabled $jobs.enabled (ne $namespace .Release.Namespace) -}}
+  {{- if (.Values.executor.zeroSecret).enabled -}}
+    {{- $configMaps := regexSplit `\s*,\s*` ($jobs.configMapName | join "," | trim) -1 -}}
+    {{- if or (not $jobs.configMapName) (has "terrakube-executor-config" $configMaps) -}}
+      {{- include "terrakube.executorConfigMap" (dict "root" . "namespace" $namespace) -}}
+    {{- end -}}
+  {{- else if and (not .Values.executor.existingSecret) (has "terrakube-executor-secrets" (toStrings $jobs.secretName)) -}}
+    {{- include "terrakube.executorSecret" (dict "root" . "namespace" $namespace) -}}
+  {{- end -}}
+{{- end }}

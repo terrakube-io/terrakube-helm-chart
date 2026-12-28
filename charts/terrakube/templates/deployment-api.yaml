@@ -52,7 +52,7 @@ spec:
         env:
         {{- if .Values.api.ephemeralExecution.enabled }}
         - name: ExecutorEphemeralNamespace
-          value: {{ .Release.Namespace }}
+          value: {{ .Values.api.ephemeralExecution.namespace | default .Release.Namespace | quote }}
         - name: ExecutorEphemeralImage
           value: {{ .Values.executor.image }}:{{ default .Chart.AppVersion .Values.executor.version }}
         {{- if not (.Values.executor.zeroSecret).enabled }}

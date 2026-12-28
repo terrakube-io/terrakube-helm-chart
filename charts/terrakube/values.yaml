@@ -270,6 +270,8 @@ api:
       endpoint: "http://terrakube-api.minikube.net:9411/api/v2/spans"
   rbac:
     create: false
+    # -- Job permissions for the API service account. Zero-secret mode needs `create` and `patch` to start Jobs and `get` and `delete` to recover from failed starts.
+    jobVerbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
     roleName: "terrakube-api-role"
     roleBindingName: "terrakube-api-role-binding"
   # API settings for executor credentials, transfers and cache maintenance.
@@ -350,8 +352,14 @@ api:
     # -- Allowlisted PVC claim names workspaces may mount into ephemeral jobs
     allowedPvcClaims: []
     enabled: false
+    # -- Existing namespace for ephemeral Jobs and their Role and RoleBinding. Defaults to the release namespace.
+    # The chart removes the former Job namespace's RBAC grant and any resources it created there only for Jobs.
+    namespace: ""
+    # -- Secrets for ephemeral Jobs outside zero-secret mode. In a separate Job namespace the chart creates `terrakube-executor-secrets` if listed, unless `executor.existingSecret` is true.
+    # The Secret contains `InternalSecret`, the Redis password and any configured storage credentials. Provide all other Secrets in the Job namespace.
     secretName:
       - terrakube-executor-secrets
+    # -- ConfigMap name or list of names in the Job namespace. In zero-secret mode the chart supplies `terrakube-executor-config` when this setting is empty or includes that name. Supply any other ConfigMaps in the Job namespace.
     configMapName: ""
     # -- Allowlisted additional mount paths for workspace ConfigMaps
     allowedConfigMapMountPaths: []
@@ -458,7 +466,7 @@ api:
 executor:
   # Zero-Secret Executor mode (opt-in): removes InternalSecret, Redis, and Cloud Storage credentials from executor pods
   zeroSecret:
-    # -- Enable opt-in zero-secret bootstrap authentication mode for persistent and ephemeral executors
+    # -- Enable bootstrap authentication for persistent and ephemeral executors. For ephemeral Jobs the API can create a one-time bootstrap Secret in the Job namespace.
     enabled: false
     # -- Seconds before token expiry when the executor refreshes its short-lived service token
     refreshLeadSeconds: 60
@@ -476,7 +484,7 @@ executor:
   ## On clusters < 1.29 (or when set to "" or null), the template automatically falls back to a one-shot init container
   ## (pass --kube-version when running offline 'helm template' against < 1.29 clusters).
   initRestartPolicy: "Always"
-  # -- Use an existing Secret instead of the one the chart creates
+  # -- Skip creating `terrakube-executor-secrets` in both the release and Job namespaces. Supply the referenced Secrets wherever executors run.
   existingSecret: false
   # -- Enable Executor component deployment
   enabled: true
@@ -518,6 +526,7 @@ executor:
   podLabels: {}
   # -- Extra annotations for the pods
   podAnnotations: {}
+  # -- API URL for executors. In a separate Job namespace, zero-secret Jobs use the API Service in the release namespace by default. Custom URLs are used as supplied.
   apiServiceUrl: "http://terrakube-api-service:8080"
   properties:
     # -- Example: https://github.com/terrakube-io/terrakube-extensions

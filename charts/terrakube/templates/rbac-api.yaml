@@ -1,5 +1,6 @@
 {{- if (or .Values.api.rbac.create .Values.api.ephemeralExecution.enabled) -}}
 {{- $_ := required "Must set .Values.api.serviceAccountName" .Values.api.serviceAccountName }}
+{{- $jobNamespace := and .Values.api.ephemeralExecution.enabled .Values.api.ephemeralExecution.namespace -}}
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -18,12 +19,15 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: {{ .Values.api.rbac.roleName }}
+  {{- with $jobNamespace }}
+  namespace: {{ . | quote }}
+  {{- end }}
   labels:
     {{- include "terrakube.labels" . | nindent 4 }}
 rules:
 - apiGroups: ["batch"]
   resources: ["jobs"]
-  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  verbs: {{ .Values.api.rbac.jobVerbs | default (list "get" "list" "watch" "create" "update" "patch" "delete") | toJson }}
 {{- if and .Values.api.ephemeralExecution.enabled (.Values.executor.zeroSecret).enabled }}
 - apiGroups: [""]
   resources: ["secrets"]
@@ -34,11 +38,17 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: {{ .Values.api.rbac.roleBindingName }}
+  {{- with $jobNamespace }}
+  namespace: {{ . | quote }}
+  {{- end }}
   labels:
     {{- include "terrakube.labels" . | nindent 4 }}
 subjects:
 - kind: ServiceAccount
   name: {{ .Values.api.serviceAccountName }}
+  {{- if $jobNamespace }}
+  namespace: {{ .Release.Namespace | quote }}
+  {{- end }}
 roleRef:
   kind: Role
   name: {{ .Values.api.rbac.roleName }}

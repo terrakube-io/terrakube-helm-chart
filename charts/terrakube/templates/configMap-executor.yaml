@@ -1,13 +1,25 @@
-{{- if or .Values.executor.enabled (and .Values.api.ephemeralExecution.enabled (.Values.executor.zeroSecret).enabled) -}}
+{{- define "terrakube.executorConfigMap" -}}
+{{- with .root -}}
+{{- $apiHost := printf "%s-api-service" .Values.name -}}
+{{- $apiServiceUrl := .Values.executor.apiServiceUrl -}}
+{{- if $.namespace -}}
+  {{- $apiHost = printf "%s.%s.svc" $apiHost .Release.Namespace -}}
+  {{- if eq $apiServiceUrl "http://terrakube-api-service:8080" -}}
+    {{- $apiServiceUrl = printf "http://%s:8080" $apiHost -}}
+  {{- end -}}
+{{- end -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: terrakube-executor-config
+  {{- with $.namespace }}
+  namespace: {{ . | quote }}
+  {{- end }}
   labels:
     {{- include "terrakube.labels" . | nindent 4 }}
 data:
   # General Settings
-  AzBuilderApiUrl: '{{ .Values.executor.apiServiceUrl }}'
+  AzBuilderApiUrl: '{{ $apiServiceUrl }}'
   ExecutorFlagBatch: 'false'
   ExecutorFlagDisableAcknowledge: 'false'
   ExecutorJobMaxDurationMinutes: '{{ .Values.executor.properties.maxJobDurationMinutes | default 360 }}'
@@ -17,7 +29,7 @@ data:
   {{- if include "terrakube.singleDomain" . }}
   # Single-domain: CLI credentials target the shared host; API calls stay on the internal service.
   TerrakubePublicUrl: '{{ include "terrakube.publicUrl" . }}'
-  TerrakubeApiUrl: 'http://{{ .Values.name }}-api-service:8080'
+  TerrakubeApiUrl: 'http://{{ $apiHost }}:8080'
   {{- else }}
   TerrakubeRegistryDomain: '{{ .Values.ingress.registry.domain }}'
   TerrakubeApiUrl: '{{- if .Values.ingress.useTls }}https{{else}}http{{ end }}://{{ .Values.ingress.api.domain }}{{- if .Values.ingress.api.port }}:{{ .Values.ingress.api.port }}{{- end }}'
@@ -110,3 +122,10 @@ data:
   {{- end }}
 
 {{ end }}
+{{- end -}}
+
+{{- $jobs := .Values.api.ephemeralExecution -}}
+{{- $localJobs := eq ($jobs.namespace | default .Release.Namespace) .Release.Namespace -}}
+{{- if or .Values.executor.enabled (and $jobs.enabled $localJobs (.Values.executor.zeroSecret).enabled) -}}
+{{ include "terrakube.executorConfigMap" (dict "root" .) }}
+{{- end }}
