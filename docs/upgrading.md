@@ -4,6 +4,10 @@ Always run `helm repo update` and review the values you override against the [va
 
 ## Unreleased
 
+- Zero-secret executor mode is opt-in and disabled by default (`executor.zeroSecret.enabled: false`), so existing installs upgrade unchanged.
+- Before enabling `executor.zeroSecret.enabled: true`, upgrade the API and registry to compatible images and drain legacy jobs.
+- When enabling `executor.zeroSecret.enabled: true` together with `api.ephemeralExecution.enabled: true`, the API Role requires `create` permission on Secrets in the release namespace (handled automatically by `templates/rbac-api.yaml`).
+
 MCP is disabled by default. Existing installations need no changes. To enable it, deploy an API image
 with MCP support and register the broker callback on your Dex client. Use `https://<api-host>/mcp-oauth/callback`
 or `https://<shared-host>/api/mcp-oauth/callback` for [single-domain deployments](ingress.md#single-domain-deployment-experimental).
