@@ -68,6 +68,11 @@ spec:
         {{- end }}
         env:
         {{- if (.Values.api.mcp).enabled }}
+        {{- range .Values.api.env }}
+        {{- if has .name (list "McpEnabled" "McpSecret" "McpMetadataUrls") }}
+        {{- fail (printf "Remove %s from api.env when api.mcp.enabled=true" .name) }}
+        {{- end }}
+        {{- end }}
         - name: McpEnabled
           value: "true"
         - name: McpSecret

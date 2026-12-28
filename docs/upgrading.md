@@ -15,6 +15,10 @@ Create a dedicated Secret with a `McpSecret` key containing a base64 encoding of
 Set `api.mcp.existingSecret` to its name and `api.mcp.enabled` to `true`. Keep the key stable across restarts
 and replicas. Replacing it invalidates existing registrations and grants.
 
+When switching to `api.mcp.enabled=true`, remove `McpEnabled`, `McpSecret` and
+`McpMetadataUrls` from `api.env` in the same upgrade. Move any metadata URLs to
+`api.mcp.metadataUrls`. With `api.mcp.enabled=false`, the chart preserves manual entries.
+
 ### Upgrading an MCP preview
 
 The API derives separate signing and grant encryption keys from the existing `McpSecret`. No additional Secret or chart value is required. Keep the current Secret when upgrading.
