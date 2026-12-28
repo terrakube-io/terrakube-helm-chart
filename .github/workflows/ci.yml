@@ -64,6 +64,11 @@ jobs:
             echo "::endgroup::"
           done
 
+      - name: Run chart regression tests
+        run: |
+          python -m pip install PyYAML
+          python -m unittest discover -s tests
+
       # Fails when a chart changed without a version bump in Chart.yaml.
       - name: chart-testing lint
         run: ct lint --config ct.yaml --target-branch "${{ github.event.pull_request.base.ref || 'main' }}"
