@@ -24,7 +24,9 @@ data:
   {{- end }}
   {{- if (.Values.executor.zeroSecret).enabled }}
   ExecutorBootstrapAuthEnabled: 'true'
+  {{- if hasKey .Values.executor.zeroSecret "refreshLeadSeconds" }}
   ExecutorBootstrapRefreshLeadSeconds: {{ .Values.executor.zeroSecret.refreshLeadSeconds | quote }}
+  {{- end }}
   ExecutorRedisEnabled: 'false'
   LogViaApi: 'true'
   TerraformStateType: 'ApiTerraformStateImpl'

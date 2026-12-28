@@ -1,5 +1,12 @@
 {{- $executor := .Values.executor -}}
 {{- if ($executor.zeroSecret).enabled -}}
+{{- range $component := list "api" "executor" "registry" -}}
+{{- $settings := index $.Values $component -}}
+{{- $version := default $.Chart.AppVersion $settings.version | toString -}}
+{{- if and (or $settings.enabled (eq $component "executor")) (regexMatch "^v?([01][.]|2[.]([0-9]|[12][0-9]|3[0-4])[.])[0-9]" $version) -}}
+{{- fail (printf "executor.zeroSecret requires %s.version 2.35.0 or later or a compatible custom build (got %s)" $component $version) -}}
+{{- end -}}
+{{- end -}}
 {{- $custom := toJson (list $executor.env $executor.volumes $executor.initContainers $executor.volumeMounts) -}}
 {{- range $name := append ($executor.secrets | default list) "terrakube-executor-secrets" -}}
 {{- if contains (toJson $name) $custom -}}

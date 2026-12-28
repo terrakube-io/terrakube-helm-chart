@@ -233,7 +233,7 @@ api:
 
 ## Zero-secret executor
 
-Legacy authentication is the default. Upgrade the API and registry before switching workers. Drain old jobs, then set `executor.zeroSecret.enabled=true` with compatible images. Persistent workers omit the legacy Secret even with `emptyDirSecret` enabled. External executor ConfigMaps must supply the same mode settings as the generated one. Remove credential overrides first.
+Legacy authentication is the default. Upgrade the API and registry before switching workers. Drain old jobs, then set `executor.zeroSecret.enabled=true` with matching 2.35.0 or later images once available. For custom tags, verify bootstrap support in all three builds before enabling it. Persistent workers omit the legacy Secret even with `emptyDirSecret` enabled. External executor ConfigMaps must supply the same mode settings as the generated one. Remove credential overrides first.
 
 With `api.ephemeralExecution.enabled=true`, the API also needs Secret creation in the release namespace. External RBAC must grant `create` only on Secrets plus the Job permissions from `charts/terrakube/templates/rbac-api.yaml`. Prefer a dedicated namespace. Restrict Pod creation, exec and Secret access. Executor accounts need no extra permissions. Kubernetes collects each claim Secret with its Job. For rollback drain workers and restore legacy credentials before switching modes.
 
@@ -242,10 +242,14 @@ Under `api.ephemeralExecution`, use `allowedConfigMaps` for trusted sources and 
 See the [executor rollout guide](https://github.com/terrakube-io/terrakube/blob/main/docs/ops/zero-secret-executor.md) for the matching application release. Configure cache and token limits under `api.executorGateway`. For example, to rebuild the cache on first use and enable an ephemeral pool alongside the persistent executor, use the following values with compatible images:
 
 ```yaml
+registry:
+  version: "2.35.0"
 executor:
+  version: "2.35.0"
   zeroSecret:
     enabled: true
 api:
+  version: "2.35.0"
   serviceAccountName: terrakube-api
   executorGateway:
     BinaryCacheTrustExisting: false

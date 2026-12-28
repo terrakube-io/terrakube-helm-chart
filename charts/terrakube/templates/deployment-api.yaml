@@ -81,8 +81,10 @@ spec:
         {{- end }}
         {{- end }}
         {{- range $key := list "automountServiceAccountToken" "allowWorkspaceServiceAccountOverride" "allowWorkspaceConfigMapOverride" "allowWorkspaceProxyEnvVars" "allowWorkspacePvcOverride" }}
+        {{- if hasKey $.Values.api.ephemeralExecution $key }}
         - name: ExecutorEphemeral{{ $key | title }}
           value: {{ index $.Values.api.ephemeralExecution $key | quote }}
+        {{- end }}
         {{- end }}
         {{- with .Values.api.ephemeralExecution.trustedCaConfigMap }}
         - name: ExecutorEphemeralTrustedCaConfigMap

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-render() { "${HELM:-helm}" template check . --set api.serviceAccountName=check "$@"; }
+render() { "${HELM:-helm}" template check . --set api.serviceAccountName=check,api.version=2.35.0,registry.version=2.35.0,executor.version=2.35.0 "$@"; }
 for empty in true false; do
   legacy=$(render --set executor.emptyDirSecret=$empty)
   [[ $legacy == *terrakube-executor-secrets* ]]
@@ -22,3 +22,36 @@ done
 # Helm can parse large numeric overrides as floats. Spring requires decimal integers.
 limits=$(render --set executor.zeroSecret.enabled=true --set api.executorGateway.BinaryCacheMaxArchiveBytes=268435456)
 [[ $limits == *'BinaryCacheMaxArchiveBytes: "268435456"'* && $limits == *'ExecutorStorageMaxArtifactBytes: "536870912"'* ]]
+
+# Reject each incompatible component independently, including the chart fallback.
+for component in api executor registry; do
+  for version in "" v2.34.3 2.34.1; do
+    if error=$(render --set executor.zeroSecret.enabled=true --set-string "$component.version=$version" 2>&1); then
+      echo "Unexpected success for $component.version=$version" >&2
+      exit 1
+    fi
+    [[ $error == *"requires $component.version"* ]]
+  done
+done
+
+# --reuse-values replaces the new defaults with the previous chart's values.
+# Passing the old file with -f alone would retain the new defaults.
+old=$(mktemp -d)
+trap 'rm -rf "$old"' EXIT
+cp -R . "$old/chart"
+git show terrakube-4.7.20:charts/terrakube/values.yaml > "$old/chart/values.yaml"
+cd "$old/chart"
+ephemeral=api.ephemeralExecution.enabled=true
+flags='ExecutorEphemeral(AutomountServiceAccountToken|AllowWorkspace(ServiceAccountOverride|ConfigMapOverride|ProxyEnvVars|PvcOverride))'
+for mode in false true; do
+  upgrade=$(render --is-upgrade --set "$ephemeral,executor.zeroSecret.enabled=$mode")
+  [[ ! $upgrade =~ $flags && $upgrade != *ExecutorBootstrapRefreshLeadSeconds* ]]
+  if [[ $mode == true ]]; then
+    [[ $upgrade == *ApiTerraformStateImpl* && $upgrade != *terrakube-executor-secrets* ]]
+  else
+    [[ $upgrade == *terrakube-executor-secrets* ]]
+  fi
+done
+explicit=$(render --is-upgrade --set "$ephemeral,executor.zeroSecret.enabled=true,executor.zeroSecret.refreshLeadSeconds=0,api.ephemeralExecution.automountServiceAccountToken=false")
+[[ $explicit == *'ExecutorBootstrapRefreshLeadSeconds: "0"'* ]]
+grep -A1 'name: ExecutorEphemeralAutomountServiceAccountToken' <<< "$explicit" | grep -q 'value: "false"'
