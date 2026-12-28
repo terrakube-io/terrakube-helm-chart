@@ -1,0 +1,4 @@
+# First API upgrade from 2.34.x to the shared VCS OAuth scheduler.
+api:
+  version: "2.35.0"
+  replicaCount: "3"

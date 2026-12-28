@@ -98,6 +98,7 @@ jobs:
       matrix:
         values:
           - default
+          - api-oauth-upgrade
           - ingress-generic
           - ingress-aws
           - ingress-gke
