@@ -2,6 +2,14 @@
 
 Always run `helm repo update` and review the values you override against the [values reference](../charts/terrakube/README.md#values).
 
+## Terrakube 2.34.4
+
+For an upgrade from 2.34.3, keep your current hostnames and leave `ingress.singleDomain.enabled` off. The experimental single-domain option requires a core version that supports `TerrakubePublicUrl`.
+
+Explicit image versions take precedence over `appVersion`. If you pin images, update `api.version`, `executor.version`, `registry.version` and `ui.version` together. Check the executor image on a new Kubernetes Job if you use ephemeral execution.
+
+Check GitHub webhook delivery after upgrading. New and replacement hooks verify TLS by default. If you used `latest`, check the running version first. Do not downgrade a database that has already run 2.35. See the [2.34.4 release notes](https://github.com/terrakube-io/terrakube/releases/tag/2.34.4).
+
 ## 4.7.18
 
 - The init container restart policy is configurable with `executor.initRestartPolicy`. `Always` uses a native sidecar on Kubernetes 1.29+.
