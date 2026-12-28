@@ -233,6 +233,8 @@ api:
   image: azbuilder/api-server
   # -- Terrakube API version
   version: ""
+  # -- Deployment strategy for the API pods. Leave empty to use the Kubernetes default.
+  deploymentStrategy: {}
   # -- Number of API pod replicas
   replicaCount: "1"
   # -- Kubernetes service type (ClusterIP/NodePort/LoadBalancer)
@@ -557,10 +559,22 @@ ui:
   enabled: true
   # -- Use an existing Secret instead of the one the chart creates
   existingSecret: false
+  # -- ConfigMap containing env-config.js. Cannot be combined with existingSecret.
+  existingConfigMap: ""
+  # -- Override the UI container entrypoint
+  command: []
+  # -- Additional volumes for the UI pod
+  extraVolumes: []
+  # -- Additional mounts for the UI container
+  extraVolumeMounts: []
+  # -- Readiness probe for the UI container
+  readinessProbe: {}
   # -- UI image repository
   image: azbuilder/terrakube-ui
   # -- Terrakube UI version
   version: ""
+  # -- Deployment strategy for the UI pods. Leave empty to use the Kubernetes default.
+  deploymentStrategy: {}
   # -- Number of UI pod replicas
   replicaCount: "1"
   # -- Kubernetes service type (ClusterIP/NodePort/LoadBalancer)

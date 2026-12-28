@@ -1,4 +1,7 @@
 {{- if .Values.ui.enabled -}}
+{{- if and .Values.ui.existingConfigMap .Values.ui.existingSecret -}}
+{{- fail "Set only one of ui.existingConfigMap and ui.existingSecret" -}}
+{{- end -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -8,6 +11,10 @@ metadata:
 spec:
   replicas: {{ .Values.ui.replicaCount }}
   revisionHistoryLimit: {{ .Values.ui.revisionHistoryLimit | default 3 }}
+  {{- with .Values.ui.deploymentStrategy }}
+  strategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   selector:
     matchLabels:
       {{- include "terrakube-ui.labels" . | nindent 6 }}
@@ -36,6 +43,10 @@ spec:
       containers:
       - name: terrakube-ui
         image: {{ .Values.ui.image }}:{{ default .Chart.AppVersion .Values.ui.version }}
+        {{- with .Values.ui.command }}
+        command:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
         volumeMounts:
         - name: ui-config
           mountPath: "/usr/share/nginx/html/env-config.js"
@@ -45,14 +56,23 @@ spec:
           mountPath: "/etc/nginx/conf.d/default.conf"
           subPath: my_server_block.conf
           readOnly: true
+        {{- with .Values.ui.extraVolumeMounts }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- with .Values.ui.readinessProbe }}
+        readinessProbe:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
         {{- if .Values.ui.resources }}
         resources: {{- toYaml .Values.ui.resources | nindent 12 }}
         {{- end }}
         ports:
         - containerPort: 8080
+        {{- if not .Values.ui.existingConfigMap }}
         envFrom:
         - secretRef:
             name: terrakube-ui-secrets
+        {{- end }}
         {{- with .Values.ui.containerSecurityContext }}
         securityContext:
           {{- toYaml . | nindent 10 }}
@@ -71,14 +91,22 @@ spec:
       {{- end }}
       volumes:
       - name: ui-config
+        {{- with .Values.ui.existingConfigMap }}
+        configMap:
+          name: {{ . | quote }}
+        {{- else }}
         secret:
           secretName: terrakube-ui-secrets
+        {{- end }}
           items:
           - key: env-config.js
             path: env-config.js
       - name: ui-web-config
         configMap:
           name: terrakube-ui
+      {{- with .Values.ui.extraVolumes }}
+      {{- toYaml . | nindent 6 }}
+      {{- end }}
       {{- with .Values.ui.serviceAccountName }}
       serviceAccountName: {{ quote . }}
       {{- end }}
