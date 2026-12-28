@@ -2,6 +2,12 @@
 
 Always run `helm repo update` and review the values you override against the [values reference](../charts/terrakube/README.md#values).
 
+## Unreleased
+
+- Zero-secret executor mode is opt-in and disabled by default (`executor.zeroSecret.enabled: false`), so existing installs upgrade unchanged.
+- Before enabling `executor.zeroSecret.enabled: true`, upgrade the API and registry to compatible images and drain legacy jobs.
+- When enabling `executor.zeroSecret.enabled: true` together with `api.ephemeralExecution.enabled: true`, the API Role requires `create` permission on Secrets in the release namespace (handled automatically by `templates/rbac-api.yaml`).
+
 ## API upgrade from 2.34.x to 2.35.0 or later
 
 Plan brief API downtime. Deploy this chart with the new API image in the same

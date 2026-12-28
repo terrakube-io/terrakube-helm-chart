@@ -28,7 +28,7 @@ Requires Kubernetes 1.21+ and Helm 3. For Minikube see the [Minikube + HTTPS gui
 | [Ingress](docs/ingress.md) | NGINX, AWS ALB, GKE, Gateway API |
 | [Authentication](docs/authentication.md) | Dex connectors, OIDC endpoints, admin group |
 | [Storage](docs/storage.md) | Azure, AWS S3, GCP, MinIO |
-| [Configuration](docs/configuration.md) | Scheduling, CA certificates, OpenTelemetry, dynamic credentials |
+| [Configuration](docs/configuration.md) | Scheduling, CA certificates, OpenTelemetry, dynamic credentials, zero-secret executor |
 | [Values reference](charts/terrakube/README.md#values) | Every value with type, default and description |
 | [Examples](examples/README.md) | Complete values files per identity provider |
 

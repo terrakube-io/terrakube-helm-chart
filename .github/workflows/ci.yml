@@ -52,6 +52,9 @@ jobs:
 
       - uses: helm/chart-testing-action@720270857a28afd41e2426521a7801db09e9b510 # v2.9.0
 
+      - name: Test zero-secret mode and upgrades
+        run: bash charts/terrakube/test-zero-secret.sh
+
       - name: helm lint
         run: |
           for values in .github/ci-values/*.yaml; do
@@ -102,6 +105,7 @@ jobs:
           - ingress-gatewayapi
           - external-services
           - single-domain
+          - zero-secret
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
