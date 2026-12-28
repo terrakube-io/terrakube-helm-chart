@@ -43,6 +43,21 @@
                 "defaultRedis": {
                     "type": "boolean"
                 },
+                "deploymentStrategy": {
+                    "type": "object",
+                    "properties": {
+                        "type": {
+                            "type": "string",
+                            "enum": [
+                                "Recreate",
+                                "RollingUpdate"
+                            ]
+                        },
+                        "rollingUpdate": {
+                            "type": "object"
+                        }
+                    }
+                },
                 "dynamicCredentials": {
                     "type": "object",
                     "properties": {
@@ -1471,6 +1486,21 @@
             "properties": {
                 "containerSecurityContext": {
                     "type": "object"
+                },
+                "deploymentStrategy": {
+                    "type": "object",
+                    "properties": {
+                        "type": {
+                            "type": "string",
+                            "enum": [
+                                "Recreate",
+                                "RollingUpdate"
+                            ]
+                        },
+                        "rollingUpdate": {
+                            "type": "object"
+                        }
+                    }
                 },
                 "enabled": {
                     "type": "boolean"

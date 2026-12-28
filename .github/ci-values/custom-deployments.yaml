@@ -1,0 +1,9 @@
+api:
+  deploymentStrategy:
+    type: Recreate
+ui:
+  deploymentStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 0

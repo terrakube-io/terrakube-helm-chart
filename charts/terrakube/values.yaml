@@ -233,6 +233,8 @@ api:
   image: azbuilder/api-server
   # -- Terrakube API version
   version: ""
+  # -- Deployment strategy for the API pods. Leave empty to use the Kubernetes default.
+  deploymentStrategy: {}
   # -- Number of API pod replicas
   replicaCount: "1"
   # -- Kubernetes service type (ClusterIP/NodePort/LoadBalancer)
@@ -561,6 +563,8 @@ ui:
   image: azbuilder/terrakube-ui
   # -- Terrakube UI version
   version: ""
+  # -- Deployment strategy for the UI pods. Leave empty to use the Kubernetes default.
+  deploymentStrategy: {}
   # -- Number of UI pod replicas
   replicaCount: "1"
   # -- Kubernetes service type (ClusterIP/NodePort/LoadBalancer)

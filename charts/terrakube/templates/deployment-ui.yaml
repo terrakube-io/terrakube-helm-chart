@@ -8,6 +8,10 @@ metadata:
 spec:
   replicas: {{ .Values.ui.replicaCount }}
   revisionHistoryLimit: {{ .Values.ui.revisionHistoryLimit | default 3 }}
+  {{- with .Values.ui.deploymentStrategy }}
+  strategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   selector:
     matchLabels:
       {{- include "terrakube-ui.labels" . | nindent 6 }}
