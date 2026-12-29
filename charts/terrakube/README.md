@@ -136,7 +136,7 @@ Deploys [Terrakube](https://github.com/terrakube-io/terrakube) on Kubernetes.
 | executor.properties.maxJobDurationMinutes | string | `"360"` | Longest a single job may run before this pod is marked unhealthy (liveness) so Kubernetes restarts it - covers a hung terraform process or infinite-looping hook script. |
 | executor.properties.providerMirror.enabled | bool | `false` | Install providers through the organization's mirror on persistent and ephemeral executors (Terrakube 2.35.0+). |
 | executor.properties.providerMirror.only | bool | `false` | Omit direct installation from the origin. Private providers must also be available in the mirror. |
-| executor.properties.providerMirror.registryUrl | string | `""` | Optional HTTPS registry base URL on the same host and port. Defaults to the registry domain or the shared URL with /api/private-registry. |
+| executor.properties.providerMirror.registryUrl | string | `""` | Optional HTTPS base on the registry host and port. Use ASCII letters, digits, dot, underscore, tilde or hyphen per segment. No percent encoding or . and .. segments. Defaults to the registry domain or the shared URL with /api/private-registry. |
 | executor.properties.toolsBranch | string | `"main"` | Example: main |
 | executor.properties.toolsRepository | string | `"https://github.com/terrakube-io/terrakube-extensions"` | Example: https://github.com/terrakube-io/terrakube-extensions |
 | executor.readinessProbe | object | `{"failureThreshold":1,"periodSeconds":2}` | Readiness probe settings |

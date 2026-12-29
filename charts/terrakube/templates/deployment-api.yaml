@@ -107,7 +107,7 @@ spec:
         - name: ExecutorEphemeralTrustedCaConfigMap
           value: {{ . | quote }}
         {{- end }}
-        {{- $maps := .Values.api.ephemeralExecution.configMapName | join "," }}
+        {{- $maps := include "terrakube.ephemeralConfigMaps" . }}
         {{- $mirror := (.Values.executor.properties.providerMirror).enabled }}
         {{- if and (not $maps) (or (.Values.executor.zeroSecret).enabled $mirror) }}
         {{- $maps = "terrakube-executor-config" }}

@@ -1,4 +1,5 @@
 """Render the settings the API passes to jobs and the persistent worker consumes."""
+import json
 import os
 import shutil
 import subprocess
@@ -113,6 +114,32 @@ class ProviderMirrorTest(unittest.TestCase):
         key = "checksum/provider-mirror"
         self.assertNotEqual(pod(before, "executor")["metadata"]["annotations"][key],
                             pod(after, "executor")["metadata"]["annotations"][key])
+
+    def test_ephemeral_only_uses_the_same_normalized_names_for_creation_and_injection(self):
+        options = ["--set", VERSIONS, "--set", ENABLE, "--set", EPHEMERAL,
+                   "--set", "executor.enabled=false,api.ephemeralExecution.secretName={platform-secret}"]
+        for names, expected in (("", CONFIG), ([], CONFIG), ([""], CONFIG), (["  ", ""], CONFIG),
+                                (" , ", CONFIG), ([" jobs ", "", "shared"], "jobs,shared"),
+                                (" jobs, , shared ", "jobs,shared")):
+            with self.subTest(names=names):
+                resources = objects(*options, "--set-json",
+                                    "api.ephemeralExecution.configMapName=" + json.dumps(names))
+                self.assertEqual(CONFIG in resources, expected == CONFIG)
+                self.assertIn(MIRROR, resources)
+                self.assertEqual(env(resources, "api")["ExecutorEphemeralConfigMap"], expected + "," + MIRROR)
+
+    def test_base_path_accepts_only_literal_segments(self):
+        options = ["--set", VERSIONS, "--set", ENABLE, "--set", "ingress.registry.domain=reg.example.com"]
+        setting = "executor.properties.providerMirror.registryUrl=https://reg.example.com"
+        path = "/team-A_1/~providers/v1.2/"
+        rendered = objects(*options, "--set-string", setting + path)
+        self.assertEqual(rendered[MIRROR]["data"]["TerrakubeProviderMirrorRegistryUrl"],
+                         "https://reg.example.com" + path)
+        for path in ("/team%20a", "/team//a", "/./team", "/team/..", "/team/a#fragment", "/équipe"):
+            with self.subTest(path=path), self.assertRaises(subprocess.CalledProcessError) as failed:
+                render(*options, "--set-string", setting + path)
+            self.assertIn("providerMirror.registryUrl", failed.exception.stderr)
+            self.assertIn("percent encoding", failed.exception.stderr)
 
     def test_reject_incompatible_images_and_urls_without_credentials(self):
         for component in ("api", "registry", "executor"):

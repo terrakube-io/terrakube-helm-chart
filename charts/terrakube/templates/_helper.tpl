@@ -102,3 +102,22 @@ True when single-domain mode is on; per-component ingresses and routes are then 
 {{- define "terrakube.singleDomain" -}}
 {{- if and .Values.ingress.singleDomain .Values.ingress.singleDomain.enabled }}true{{ end }}
 {{- end }}
+
+{{/*
+The API accepts a comma-separated string or a list. Match its trimming and
+blank-name handling before deciding whether the mirror needs a default map.
+Keep the original string for deployments that have not enabled the mirror.
+*/}}
+{{- define "terrakube.ephemeralConfigMaps" -}}
+{{- $maps := .Values.api.ephemeralExecution.configMapName | join "," -}}
+{{- if (.Values.executor.properties.providerMirror).enabled -}}
+{{- $names := list -}}
+{{- range splitList "," $maps -}}
+{{- with trim . -}}
+{{- $names = append $names . -}}
+{{- end -}}
+{{- end -}}
+{{- $maps = join "," $names -}}
+{{- end -}}
+{{- $maps -}}
+{{- end }}
