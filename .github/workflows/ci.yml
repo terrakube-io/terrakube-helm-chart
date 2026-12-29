@@ -39,22 +39,21 @@ jobs:
           file: charts/terrakube/values.yaml
           schema: charts/terrakube/values.schema.json
 
-      - name: Check the single-domain route table copy
-        run: |
-          url=https://raw.githubusercontent.com/terrakube-io/terrakube/main/docs/single-domain/route-table.yaml
-          if curl -fsSL "$url" -o /tmp/route-table.yaml; then
-            diff -u /tmp/route-table.yaml charts/terrakube/files/route-table.yaml
-          else
-            echo "route-table.yaml is not published in terrakube main yet; skipping"
-          fi
-
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.x'
 
+      - name: Run chart regression tests
+        run: |
+          python -m pip install PyYAML
+          python -m unittest discover -s tests
+
       - uses: helm/chart-testing-action@720270857a28afd41e2426521a7801db09e9b510 # v2.9.0
+
+      - name: Test zero-secret mode and upgrades
+        run: bash charts/terrakube/test-zero-secret.sh
 
       - name: helm lint
         run: |
@@ -67,6 +66,15 @@ jobs:
       # Fails when a chart changed without a version bump in Chart.yaml.
       - name: chart-testing lint
         run: ct lint --config ct.yaml --target-branch "${{ github.event.pull_request.base.ref || 'main' }}"
+
+      - name: Check the single-domain route table copy
+        run: |
+          url=https://raw.githubusercontent.com/terrakube-io/terrakube/main/docs/single-domain/route-table.yaml
+          if curl -fsSL "$url" -o /tmp/route-table.yaml; then
+            diff -u /tmp/route-table.yaml charts/terrakube/files/route-table.yaml
+          else
+            echo "route-table.yaml is not published in terrakube main yet; skipping"
+          fi
 
   docs:
     name: Generated docs are up to date
@@ -90,6 +98,7 @@ jobs:
       matrix:
         values:
           - default
+          - api-oauth-upgrade
           - ingress-generic
           - ingress-aws
           - ingress-gke
@@ -98,6 +107,7 @@ jobs:
           - single-domain
           - storage-aws-role
           - storage-aws-existing-secret
+          - zero-secret
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0

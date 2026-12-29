@@ -6,6 +6,23 @@ metadata:
   labels:
     {{- include "terrakube.labels" . | nindent 4 }}
 spec:
+  {{- $strategy := default "auto" .Values.api.deploymentStrategy }}
+  {{- if eq $strategy "auto" }}
+  {{- /* Only recognised pre-migration tags can safely use the Kubernetes default. */}}
+  {{- $version := default .Chart.AppVersion .Values.api.version | toString }}
+  {{- $identifier := "(0|[1-9][0-9]*|[0-9]*[a-zA-Z-][a-zA-Z0-9-]*)" }}
+  {{- $legacy := printf "^v?((0|1)[.](0|[1-9][0-9]*)|2[.]([0-9]|[12][0-9]|3[0-4]))[.](0|[1-9][0-9]*)(-%s([.]%s)*)?$" $identifier $identifier }}
+  {{- $strategy = ternary "default" "Recreate" (regexMatch $legacy $version) }}
+  {{- end }}
+  {{- if eq $strategy "Recreate" }}
+  strategy:
+    type: Recreate
+    # Clear the previous Deployment's default rollingUpdate settings on upgrade.
+    rollingUpdate: null
+  {{- else if eq $strategy "RollingUpdate" }}
+  strategy:
+    type: RollingUpdate
+  {{- end }}
   replicas: {{ .Values.api.replicaCount }}
   revisionHistoryLimit: {{ .Values.api.revisionHistoryLimit | default 3 }}
   selector:
@@ -55,6 +72,7 @@ spec:
           value: {{ .Release.Namespace }}
         - name: ExecutorEphemeralImage
           value: {{ .Values.executor.image }}:{{ default .Chart.AppVersion .Values.executor.version }}
+        {{- if not (.Values.executor.zeroSecret).enabled }}
         - name: ExecutorEphemeralSecret
           {{- if kindIs "string" .Values.api.ephemeralExecution.secretName }}
           value: {{ .Values.api.ephemeralExecution.secretName | quote }}
@@ -63,13 +81,36 @@ spec:
           {{- end }}
         - name: ExecutorEphemeralEmptyDirSecret
           value: {{ if kindIs "bool" .Values.api.ephemeralExecution.emptyDirSecret }}{{ .Values.api.ephemeralExecution.emptyDirSecret | quote }}{{ else if kindIs "bool" .Values.executor.emptyDirSecret }}{{ .Values.executor.emptyDirSecret | quote }}{{ else }}"true"{{ end }}
+        {{- else }}
+        - name: ExecutorEphemeralEmptyDirSecret
+          value: "false"
+        {{- end }}
         - name: ExecutorEphemeralInitSecretImage
           value: {{ default .Values.executor.initSecretImage .Values.api.ephemeralExecution.initSecretImage | quote }}
         {{- if .Values.api.ephemeralExecution.podAnnotations }}
         - name: ExecutorEphemeralPodAnnotations
           value: {{ .Values.api.ephemeralExecution.podAnnotations | toJson | quote }}
         {{- end }}
-        {{- if .Values.api.ephemeralExecution.configMapName }}
+        {{- range $key := list "allowedJobEnvVars" "allowedServiceAccounts" "allowedPvcClaims" "allowedConfigMapMountPaths" "allowedPluginCacheMountPaths" "allowedConfigMaps" }}
+        {{- with index $.Values.api.ephemeralExecution $key }}
+        - name: ExecutorEphemeral{{ $key | title }}
+          value: {{ . | join "," | quote }}
+        {{- end }}
+        {{- end }}
+        {{- range $key := list "automountServiceAccountToken" "allowWorkspaceServiceAccountOverride" "allowWorkspaceConfigMapOverride" "allowWorkspaceProxyEnvVars" "allowWorkspacePvcOverride" }}
+        {{- if hasKey $.Values.api.ephemeralExecution $key }}
+        - name: ExecutorEphemeral{{ $key | title }}
+          value: {{ index $.Values.api.ephemeralExecution $key | quote }}
+        {{- end }}
+        {{- end }}
+        {{- with .Values.api.ephemeralExecution.trustedCaConfigMap }}
+        - name: ExecutorEphemeralTrustedCaConfigMap
+          value: {{ . | quote }}
+        {{- end }}
+        {{- if and (.Values.executor.zeroSecret).enabled (not .Values.api.ephemeralExecution.configMapName) }}
+        - name: ExecutorEphemeralConfigMap
+          value: terrakube-executor-config
+        {{- else if .Values.api.ephemeralExecution.configMapName }}
         - name: ExecutorEphemeralConfigMap
           {{- if kindIs "string" .Values.api.ephemeralExecution.configMapName }}
           value: {{ .Values.api.ephemeralExecution.configMapName | quote }}
@@ -81,15 +122,15 @@ spec:
         - name: ExecutorEphemeralActiveDeadlineSeconds
           value: {{ .Values.api.ephemeralExecution.activeDeadlineSeconds | quote }}
         {{- end }}
-        {{- if .Values.api.ephemeralExecution.backoffLimit }}
+        {{- if ne (toString .Values.api.ephemeralExecution.backoffLimit) "" }}
         - name: ExecutorEphemeralBackoffLimit
           value: {{ .Values.api.ephemeralExecution.backoffLimit | quote }}
         {{- end }}
-        {{- if .Values.api.ephemeralExecution.ttlSecondsAfterFinished }}
+        {{- if ne (toString .Values.api.ephemeralExecution.ttlSecondsAfterFinished) "" }}
         - name: ExecutorEphemeralTtlSecondsAfterFinished
           value: {{ .Values.api.ephemeralExecution.ttlSecondsAfterFinished | quote }}
         {{- end }}
-        {{- if .Values.api.ephemeralExecution.terminationGracePeriodSeconds }}
+        {{- if ne (toString .Values.api.ephemeralExecution.terminationGracePeriodSeconds) "" }}
         - name: ExecutorEphemeralTerminationGracePeriodSeconds
           value: {{ .Values.api.ephemeralExecution.terminationGracePeriodSeconds | quote }}
         {{- end }}
