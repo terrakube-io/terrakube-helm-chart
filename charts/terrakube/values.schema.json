@@ -1457,6 +1457,9 @@
                         "bucketName": {
                             "type": "string"
                         },
+                        "enableRoleAuthentication": {
+                            "type": "boolean"
+                        },
                         "region": {
                             "type": "string"
                         },
