@@ -11,6 +11,6 @@ valkey:
       default:
         password: ""
         passwordKey: TerrakubeRedisPassword
-        permissions: "~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous"
+        permissions: "~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous +info"
 valkeyNetworkPolicy:
   enabled: true

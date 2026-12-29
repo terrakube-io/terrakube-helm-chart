@@ -274,10 +274,11 @@ and executor images to zero-secret mode, disable ephemeral execution, or use ext
 Redis protected by an independently managed policy. The chart never falls back to
 namespace-wide Valkey ingress.
 
-The bundled ACL is fixed to the application command categories and applies
-`-@admin -@dangerous` last. Inline passwords, extra ACL users, `aclConfig`, reordered
-rules and additional grants are rejected so values cannot restore administrative or
-destructive commands.
+The bundled ACL removes administrative and dangerous commands, then allows
+only `INFO` from those groups. The API and executor use it for Spring Boot's
+Redis health check. Authenticated clients can read server statistics and
+version information. The chart rejects inline passwords, extra ACL users,
+`aclConfig`, reordered rules and additional grants.
 
 For coordinated rotation, create a new externally managed Secret under a new name,
 set `createSecret=false` and `usersExistingSecret` to that name, then perform a waited

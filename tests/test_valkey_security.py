@@ -10,7 +10,7 @@ import yaml
 
 CHART = Path(__file__).resolve().parents[1] / "charts/terrakube"
 ACL = ("~* &* +@read +@write +@connection +@transaction +@scripting "
-       "+@pubsub -@admin -@dangerous")
+       "+@pubsub -@admin -@dangerous +info")
 
 
 def helm(*arguments, release="test", namespace="terrakube", check=True):
@@ -52,9 +52,18 @@ class ValkeySecurityTest(unittest.TestCase):
         })
 
         init = resources[("ConfigMap", "test-valkey-init-scripts")]["data"]["init.sh"]
-        self.assertIn(f'user default on #$PASSHASH {ACL}', init)
+        self.assertIn(f'user default on #$PASSHASH {ACL}"', init)
         self.assertNotIn("+@all", init)
         self.assertLess(init.index("+@pubsub"), init.index("-@admin -@dangerous"))
+
+    def test_upgrade_preserves_only_info_after_category_denials(self):
+        overlay = CHART.parents[1] / "examples/valkey-upgrade.yaml"
+        resources = render("--values", str(overlay))
+        init = resources[("ConfigMap", "test-valkey-init-scripts")]["data"]["init.sh"]
+        self.assertIn(f'user default on #$PASSHASH {ACL}"', init)
+        acl_line = next(line for line in init.splitlines() if "user default on #" in line)
+        grants = acl_line.split("-@dangerous ", 1)[1].split('"', 1)[0]
+        self.assertEqual(grants, "+info")
 
     def test_consumers_share_only_the_release_secret(self):
         resources = render()
@@ -262,6 +271,8 @@ class ValkeySecurityTest(unittest.TestCase):
     def test_unsafe_acl_overrides_are_rejected(self):
         overrides = [
             ("valkey.auth.aclUsers.default.password=known-password", None),
+            (f"valkey.auth.aclUsers.default.permissions={ACL} +config", None),
+            (f"valkey.auth.aclUsers.default.permissions={ACL} +@dangerous", None),
             ("valkey.auth.aclUsers.default.permissions="
              "~* &* -@admin -@dangerous +@read +@write", None),
             ("valkey.auth.aclConfig=user backdoor on >known ~* &* +@all", None),

@@ -224,8 +224,8 @@ valkey:
     usersExistingSecret: "@release"
     aclUsers:
       default:
-        # -- Fixed application command allowlist with administrative and dangerous commands denied last
-        permissions: "~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous"
+        # -- Fixed application ACL with INFO enabled for the API and executor health checks
+        permissions: "~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous +info"
         # -- Key in usersExistingSecret containing the default user's password
         passwordKey: "TerrakubeRedisPassword"
 

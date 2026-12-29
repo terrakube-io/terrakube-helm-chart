@@ -24,7 +24,7 @@
 {{- end -}}
 {{- $permissions := $defaultUser.permissions | default "" -}}
 {{- if ne $permissions (include "terrakube.valkeyPermissions" .) -}}
-{{- fail "Bundled Valkey ACL permissions must use the fixed Terrakube allowlist with deny rules last" -}}
+{{- fail "Bundled Valkey ACL permissions must match the fixed Terrakube allowlist including the INFO health check" -}}
 {{- end -}}
 {{- if and .Values.api.ephemeralExecution.enabled (not ($executor.zeroSecret).enabled) -}}
 {{- fail "Legacy ephemeral execution cannot use bundled Valkey because its pods lack release-specific labels; enable zero-secret mode or use external Redis" -}}

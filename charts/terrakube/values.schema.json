@@ -1676,7 +1676,7 @@
                                 },
                                 "permissions": {
                                     "type": "string",
-                                    "const": "~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous"
+                                    "const": "~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous +info"
                                 }
                             },
                             "additionalProperties": false

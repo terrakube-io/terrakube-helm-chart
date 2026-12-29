@@ -108,11 +108,11 @@ volumeMounts:
 {{- end }}
 
 {{/*
-Canonical Terrakube ACL. Denials are last because Valkey ACL rules are applied
-from left to right and a later grant must not restore administrative commands.
+Valkey applies rules from left to right. After removing administrative and
+dangerous commands, allow only INFO for Spring Boot's Redis health check.
 */}}
 {{- define "terrakube.valkeyPermissions" -}}
-~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous
+~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous +info
 {{- end }}
 
 {{/*

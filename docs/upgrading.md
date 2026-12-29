@@ -34,7 +34,8 @@ helm upgrade "$RELEASE" ./charts/terrakube -n "$NAMESPACE" \
   --reuse-values -f examples/valkey-upgrade.yaml --wait
 ```
 
-Check that the API and executor can reach Valkey before reopening traffic.
+Check Redis health on the API and any persistent executor using Valkey before
+reopening traffic. Pod readiness alone does not exercise the `INFO` command.
 Retain the previous values and Secrets for rollback. A chart-only rollback to
 4.7.x restores the old credential. The generated Secret is kept for a later
 upgrade. Delete unused Secrets after the rollback window. If you also changed
