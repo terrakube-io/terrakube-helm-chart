@@ -300,4 +300,11 @@ Deploys [Terrakube](https://github.com/terrakube-io/terrakube) on Kubernetes.
 | ui.serviceAnnotations | object | `{}` | Annotations for the Service |
 | ui.serviceType | string | `"ClusterIP"` | Kubernetes service type (ClusterIP/NodePort/LoadBalancer) |
 | ui.version | string | `""` | Terrakube UI version |
-| valkey | object | `{"auth":{"aclUsers":{"default":{"password":"7p9iWVeRV4S944","permissions":"~* &* +@all"}},"enabled":true},"image":{"repository":"valkey/valkey","tag":""}}` | Default Valkey Configuration Uses the official Valkey Helm chart (https://github.com/valkey-io/valkey-helm). Authentication is ACL-based: the "default" user password is what Terrakube uses to connect (see api.properties.redisPort / TerrakubeRedisPassword). |
+| valkey | object | `{"auth":{"aclUsers":{"default":{"passwordKey":"TerrakubeRedisPassword","permissions":"~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous"}},"createSecret":true,"enabled":true,"usersExistingSecret":""},"image":{"repository":"valkey/valkey","tag":""}}` | Default Valkey Configuration Uses the official Valkey Helm chart (https://github.com/valkey-io/valkey-helm). Authentication is ACL-based. The chart generates a release-specific Secret by default and reuses its value on upgrades; set createSecret=false to supply it. |
+| valkey.auth.aclUsers.default.passwordKey | string | `"TerrakubeRedisPassword"` | Key in usersExistingSecret containing the default user's password |
+| valkey.auth.aclUsers.default.permissions | string | `"~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous"` | Fixed application command allowlist with administrative and dangerous commands denied last |
+| valkey.auth.createSecret | bool | `true` | Create a release-owned Secret with an upgrade-stable random password |
+| valkey.auth.usersExistingSecret | string | `""` | Existing Secret containing the password; empty derives &lt;Valkey fullname&gt;-credentials |
+| valkeyNetworkPolicy | object | `{"enabled":true,"extraIngress":[]}` | Network isolation for the bundled Valkey pods |
+| valkeyNetworkPolicy.enabled | bool | `true` | Create ingress isolation for bundled Valkey consumers |
+| valkeyNetworkPolicy.extraIngress | list | `[]` | Additional NetworkPolicy ingress rules for trusted clients or metrics collectors |

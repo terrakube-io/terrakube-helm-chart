@@ -24,6 +24,40 @@ If release name contains chart name it will be used as a full name.
 {{- end }}
 
 {{/*
+Match the vendored Valkey chart's fullname calculation. Keep this in sync with
+valkey/templates/_helpers.tpl because parent templates must reference resources
+created by the dependency.
+*/}}
+{{- define "terrakube.valkeyFullname" -}}
+{{- if .Values.valkey.fullnameOverride }}
+{{- .Values.valkey.fullnameOverride | trunc 63 | trimSuffix "-" }}
+{{- else }}
+{{- $name := default "valkey" .Values.valkey.nameOverride }}
+{{- if contains $name .Release.Name }}
+{{- .Release.Name | trunc 63 | trimSuffix "-" }}
+{{- else }}
+{{- printf "%s-%s" .Release.Name $name | trunc 63 | trimSuffix "-" }}
+{{- end }}
+{{- end }}
+{{- end }}
+
+{{/*
+Use an explicitly configured Secret or derive an installation-specific name.
+The vendored Valkey chart uses the same fallback.
+*/}}
+{{- define "terrakube.valkeySecretName" -}}
+{{- default (printf "%s-credentials" (include "terrakube.valkeyFullname" .)) .Values.valkey.auth.usersExistingSecret -}}
+{{- end }}
+
+{{/*
+Canonical Terrakube ACL. Denials are last because Valkey ACL rules are applied
+from left to right and a later grant must not restore administrative commands.
+*/}}
+{{- define "terrakube.valkeyPermissions" -}}
+~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous
+{{- end }}
+
+{{/*
 Create chart name and version as used by the chart label.
 */}}
 {{- define "terrakube.chart" -}}

@@ -1,0 +1,51 @@
+{{- if and .Values.api.defaultRedis .Values.valkeyNetworkPolicy.enabled -}}
+{{- $valkeyName := default "valkey" .Values.valkey.nameOverride | trunc 63 | trimSuffix "-" -}}
+{{- $valkeyPort := dig "service" "port" 6379 .Values.valkey -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ printf "%s-valkey-access" .Release.Name | trunc 63 | trimSuffix "-" }}
+  labels:
+    {{- include "terrakube.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $valkeyName }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes:
+    - Ingress
+  ingress:
+    {{- if .Values.api.enabled }}
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ include "terrakube.name" . }}
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/component: terrakube-api
+      ports:
+        - protocol: TCP
+          port: {{ $valkeyPort }}
+    {{- end }}
+    {{- if and .Values.executor.enabled (not (.Values.executor.zeroSecret).enabled) }}
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ include "terrakube.name" . }}
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/component: terrakube-executor
+      ports:
+        - protocol: TCP
+          port: {{ $valkeyPort }}
+    {{- end }}
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ $valkeyName }}
+              app.kubernetes.io/instance: {{ .Release.Name }}
+      ports:
+        - protocol: TCP
+          port: {{ $valkeyPort }}
+    {{- with .Values.valkeyNetworkPolicy.extraIngress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}

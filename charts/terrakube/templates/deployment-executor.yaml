@@ -220,6 +220,10 @@ spec:
         - secretRef:
             name: {{ . | quote }}
         {{- end }}
+        {{- if .Values.api.defaultRedis }}
+        - secretRef:
+            name: {{ include "terrakube.valkeySecretName" . | quote }}
+        {{- end }}
         {{- end }}
         startupProbe:
           httpGet:
@@ -262,6 +266,10 @@ spec:
           {{- range (.Values.executor.secrets | default (list "terrakube-executor-secrets")) }}
           - secret:
               name: {{ . | quote }}
+          {{- end }}
+          {{- if .Values.api.defaultRedis }}
+          - secret:
+              name: {{ include "terrakube.valkeySecretName" . | quote }}
           {{- end }}
       - name: writable-executor-secrets
         emptyDir:

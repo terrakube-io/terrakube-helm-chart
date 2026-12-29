@@ -210,18 +210,31 @@ postgresql:
 
 # -- Default Valkey Configuration
 # Uses the official Valkey Helm chart (https://github.com/valkey-io/valkey-helm).
-# Authentication is ACL-based: the "default" user password is what Terrakube uses
-# to connect (see api.properties.redisPort / TerrakubeRedisPassword).
+# Authentication is ACL-based. The chart generates a release-specific Secret by
+# default and reuses its value on upgrades; set createSecret=false to supply it.
 valkey:
   image:
     repository: valkey/valkey
     tag: ""
   auth:
     enabled: true
+    # -- Create a release-owned Secret with an upgrade-stable random password
+    createSecret: true
+    # -- Existing Secret containing the password; empty derives <Valkey fullname>-credentials
+    usersExistingSecret: ""
     aclUsers:
       default:
-        permissions: "~* &* +@all"
-        password: "7p9iWVeRV4S944"
+        # -- Fixed application command allowlist with administrative and dangerous commands denied last
+        permissions: "~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous"
+        # -- Key in usersExistingSecret containing the default user's password
+        passwordKey: "TerrakubeRedisPassword"
+
+# -- Network isolation for the bundled Valkey pods
+valkeyNetworkPolicy:
+  # -- Create ingress isolation for bundled Valkey consumers
+  enabled: true
+  # -- Additional NetworkPolicy ingress rules for trusted clients or metrics collectors
+  extraIngress: []
 
 # -- API properties
 api:

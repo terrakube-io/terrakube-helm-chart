@@ -231,6 +231,63 @@ api:
     readOnly: true
 ```
 
+## Bundled Valkey credentials and network access
+
+The bundled Valkey now uses an installation-specific password in
+`valkey.auth.usersExistingSecret`. By default the chart derives the Secret name from
+the Valkey fullname (for example, `my-release-valkey-credentials`), generates a
+64-character password, and preserves it with `lookup` on upgrades. The Secret is
+labelled and annotated for its release; installation fails instead of adopting a
+pre-existing Secret with that name. API and persistent legacy executor pods reference
+the same Secret, while the password is never stored in chart values.
+
+To manage the credential externally, create a Secret with the configured key before
+installing and disable chart ownership:
+
+```yaml
+valkey:
+  auth:
+    createSecret: false
+    usersExistingSecret: my-valkey-credentials
+    aclUsers:
+      default:
+        passwordKey: TerrakubeRedisPassword
+```
+
+The Secret must contain a non-empty `TerrakubeRedisPassword` key. The Valkey init
+container exits without creating its ACL file when that key is absent. Use this
+externally managed mode for offline rendering and GitOps controllers: a generated-mode
+upgrade fails when `lookup` cannot recover the existing password, preventing an
+unplanned credential replacement.
+
+The default `valkeyNetworkPolicy` admits port 6379 only from this release's API,
+legacy persistent executor and Valkey pods. Its selectors match the dependency's
+`app.kubernetes.io/name` and `app.kubernetes.io/instance` labels, and its port follows
+`valkey.service.port`. Zero-secret executors do not receive Valkey access.
+Add narrowly scoped rules under `valkeyNetworkPolicy.extraIngress` for other trusted
+clients or metrics collectors. Clusters need a NetworkPolicy-capable CNI for this
+isolation to take effect.
+
+Legacy ephemeral jobs do not expose stable, release-specific pod labels. The chart
+therefore rejects `api.ephemeralExecution.enabled=true` with bundled Valkey unless
+zero-secret mode is enabled. Before upgrading, either migrate compatible API, registry
+and executor images to zero-secret mode, disable ephemeral execution, or use external
+Redis protected by an independently managed policy. The chart never falls back to
+namespace-wide Valkey ingress.
+
+The bundled ACL is fixed to the application command categories and applies
+`-@admin -@dangerous` last. Inline passwords, extra ACL users, `aclConfig`, reordered
+rules and additional grants are rejected so values cannot restore administrative or
+destructive commands.
+
+For coordinated rotation, create a new externally managed Secret under a new name,
+set `createSecret=false` and `usersExistingSecret` to that name, then perform a waited
+Helm upgrade so Valkey and its consumers roll to the same credential reference. Retain
+the previous Secret and values until the rollout is verified; rollback restores the
+old reference. Delete the retained Secret after the rollback window. Reusing one
+Secret name requires manually restarting every consumer after changing its data and
+provides a less reliable rollback path.
+
 ## Zero-secret executor
 
 Legacy authentication is the default. Upgrade the API and registry before switching workers. Drain old jobs, then set `executor.zeroSecret.enabled=true` with matching 2.35.0 or later images once available. For custom tags, verify bootstrap support in all three builds before enabling it. Persistent workers omit the legacy Secret even with `emptyDirSecret` enabled. External executor ConfigMaps must supply the same mode settings as the generated one. Remove credential overrides first.

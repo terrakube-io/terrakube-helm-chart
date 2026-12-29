@@ -1,4 +1,29 @@
 {{- $executor := .Values.executor -}}
+{{- if .Values.api.defaultRedis -}}
+{{- if not .Values.valkey.auth.enabled -}}
+{{- fail "valkey.auth.enabled must remain true when api.defaultRedis is enabled" -}}
+{{- end -}}
+{{- if .Values.valkey.auth.aclConfig -}}
+{{- fail "valkey.auth.aclConfig is not supported for the bundled Valkey deployment" -}}
+{{- end -}}
+{{- if or (ne (len .Values.valkey.auth.aclUsers) 1) (not (hasKey .Values.valkey.auth.aclUsers "default")) -}}
+{{- fail "Bundled Valkey requires exactly one ACL user named default" -}}
+{{- end -}}
+{{- $defaultUser := index .Values.valkey.auth.aclUsers "default" | default dict -}}
+{{- if $defaultUser.password -}}
+{{- fail "Inline bundled Valkey passwords are not supported; use valkey.auth.usersExistingSecret" -}}
+{{- end -}}
+{{- if ne ($defaultUser.passwordKey | default "") "TerrakubeRedisPassword" -}}
+{{- fail "valkey.auth.aclUsers.default.passwordKey must be TerrakubeRedisPassword" -}}
+{{- end -}}
+{{- $permissions := $defaultUser.permissions | default "" -}}
+{{- if ne $permissions (include "terrakube.valkeyPermissions" .) -}}
+{{- fail "Bundled Valkey ACL permissions must use the fixed Terrakube allowlist with deny rules last" -}}
+{{- end -}}
+{{- if and .Values.api.ephemeralExecution.enabled (not ($executor.zeroSecret).enabled) -}}
+{{- fail "Legacy ephemeral execution cannot use bundled Valkey because its pods lack release-specific labels; enable zero-secret mode or use external Redis" -}}
+{{- end -}}
+{{- end -}}
 {{- if ($executor.zeroSecret).enabled -}}
 {{- range $component := list "api" "executor" "registry" -}}
 {{- $settings := index $.Values $component -}}

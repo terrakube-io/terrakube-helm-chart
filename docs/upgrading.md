@@ -4,6 +4,12 @@ Always run `helm repo update` and review the values you override against the [va
 
 ## Unreleased
 
+- Upgrading rotates the historical bundled Valkey password to a release-specific generated Secret. Online Helm upgrades recognize the release's legacy Valkey Secret; offline or GitOps upgrades must set `valkey.auth.createSecret=false` and pre-create `valkey.auth.usersExistingSecret` with the `TerrakubeRedisPassword` key.
+- Generated credentials are preserved through upgrades and the Secret is retained for rollback. A fresh install refuses to reuse a retained Secret. After a successful rollback window, delete credentials that are no longer referenced.
+- The bundled Valkey ACL is fixed and deny-last. Remove overrides for `password`, `permissions`, `aclConfig` or additional ACL users before upgrading.
+- The bundled Valkey is ingress-isolated to this release's API, persistent legacy executor and Valkey pods. Add only trusted clients or metrics collectors to `valkeyNetworkPolicy.extraIngress` before upgrading.
+- Legacy ephemeral execution with bundled Valkey now fails validation because those jobs lack release-specific labels. Migrate compatible components to zero-secret mode, disable ephemeral execution, or move to independently isolated external Redis first.
+- Rotate by creating a new externally managed Secret name and upgrading all Valkey consumers together. Keep the old Secret and values for rollback, then remove them after verification.
 - Zero-secret executor mode is opt-in and disabled by default (`executor.zeroSecret.enabled: false`), so existing installs upgrade unchanged.
 - Before enabling `executor.zeroSecret.enabled: true`, upgrade the API and registry to compatible images and drain legacy jobs.
 - When enabling `executor.zeroSecret.enabled: true` together with `api.ephemeralExecution.enabled: true`, the API Role requires `create` permission on Secrets in the release namespace (handled automatically by `templates/rbac-api.yaml`).
