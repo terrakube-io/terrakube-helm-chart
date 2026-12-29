@@ -1,0 +1,44 @@
+{{- $executor := .Values.executor -}}
+{{- $mirror := $executor.properties.providerMirror -}}
+{{- if or ($executor.zeroSecret).enabled ($mirror).enabled -}}
+{{- $feature := ternary "executor.zeroSecret" "executor.properties.providerMirror" (($executor.zeroSecret).enabled | default false) -}}
+{{- range $component := list "api" "executor" "registry" -}}
+{{- $settings := index $.Values $component -}}
+{{- $version := default $.Chart.AppVersion $settings.version | toString -}}
+{{- if and (or $settings.enabled (eq $component "executor")) (regexMatch "^v?([01][.]|2[.]([0-9]|[12][0-9]|3[0-4])[.])[0-9]" $version) -}}
+{{- fail (printf "%s requires %s.version 2.35.0 or later or a compatible custom build (got %s)" $feature $component $version) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- if ($mirror).enabled -}}
+{{- /* The executor writes credentials for the registry authority, even with an explicit mirror URL. */ -}}
+{{- $base := printf "https://%s" .Values.ingress.registry.domain -}}
+{{- if include "terrakube.singleDomain" . -}}
+{{- $base = include "terrakube.publicUrl" . -}}
+{{- end -}}
+{{- if not (regexMatch "^https://[A-Za-z0-9.-]+(:[0-9]+)?$" $base) -}}
+{{- fail "executor.properties.providerMirror requires an HTTPS registry host" -}}
+{{- end -}}
+{{- if and $mirror.registryUrl (not (regexMatch (printf "^%s(/[A-Za-z0-9._~-]+)*/?$" (regexQuoteMeta $base)) $mirror.registryUrl)) -}}
+{{- fail "executor.properties.providerMirror.registryUrl must use HTTPS and the registry host and port, with an optional base path" -}}
+{{- end -}}
+{{- end -}}
+{{- if ($executor.zeroSecret).enabled -}}
+{{- $custom := toJson (list $executor.env $executor.volumes $executor.initContainers $executor.volumeMounts) -}}
+{{- range $name := append ($executor.secrets | default list) "terrakube-executor-secrets" -}}
+{{- if contains (toJson $name) $custom -}}
+{{- fail "Legacy executor Secret references conflict with zero-secret mode" -}}
+{{- end -}}
+{{- end -}}
+{{- range $env := $executor.env -}}
+{{- $key := regexReplaceAll "[^a-z0-9]" (lower $env.name) "" -}}
+{{- if regexMatch "^(internalsecret|executorsecrets|executorbootstrap(authenabled|token)|azureconnectionstring|azureaccountkey|executorredisenabled|logviaapi|terraformstatetype|terraformstatehttpbackend|terrakuberedis.*password|(aws|azure|gcp)terraform(state|output).*(key|credentials)|ioterra(kubeclientsecret|kubeexecutor(bootstrap|plugin|redis|secrets))|ioexecutorlogviaapi)" $key -}}
+{{- fail "Remove conflicting executor credential or mode environment overrides" -}}
+{{- end -}}
+{{- end -}}
+{{- range $env := .Values.api.env -}}
+{{- if regexMatch "^(executorbootstrapauthenabled|ioterrakubeexecutorbootstrapauthenabled|executorephemeral(secret|emptydirsecret))$" (regexReplaceAll "[^a-z0-9]" (lower $env.name) "") -}}
+{{- fail "Remove conflicting API executor mode overrides" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}

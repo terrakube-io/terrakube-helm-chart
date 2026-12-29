@@ -153,7 +153,9 @@ Added 2 additional CA certificate(s) to system truststore
 
 ## Provider mirror for runs
 
-Requires Terrakube 2.35.0 or later. With the mirror enabled, the executor adds a `provider_installation` block for the job's organization to the CLI configuration it writes for each run, so `terraform init` and `tofu init` install providers through the registry provider network mirror.
+Upgrade the API, registry and executor together to 2.35.0 or later before enabling the mirror. If the chart still defaults to 2.34.x, pin the component versions as described in the [upgrade guide](upgrading.md). Upload the providers you need or configure pull-through caching on the registry. See the [registry mirror guide](https://github.com/terrakube-io/terrakube/blob/main/docs/ops/registry-provider-mirror.md).
+
+The executor writes a `provider_installation` block for the run's organization into its CLI configuration. Terraform and OpenTofu use the same registry credentials as private modules.
 
 ```yaml
 executor:
@@ -161,13 +163,15 @@ executor:
     providerMirror:
       enabled: true
       # only: true
-      # registryUrl: "https://registry.example.com"
 ```
 
-- `only: true` removes the fallback to the provider's origin, for installs that cannot reach the internet. Without it, a provider the mirror does not have is installed from its origin.
-- An unreachable registry fails `init` in both modes.
-- `registryUrl` is optional. By default the chart's registry domain is used, or `<public URL>/api/private-registry` with single-domain ingress.
-- The mirror itself, and pull-through caching of providers it does not have yet, are configured on the registry. See `registry-provider-mirror.md` in the Terrakube operations docs.
+By default the CLI can also install directly from the origin. Set `only: true` to omit direct installation. A provider published to Terrakube's private registry must also be mirrored to work in that mode. An unreachable mirror fails `init` in either mode. Test a fresh install on every worker platform before switching to mirror-only installation.
+
+The default base is `https://<ingress.registry.domain>`, or `<public URL>/api/private-registry` with single-domain ingress. For a custom base path set `executor.properties.providerMirror.registryUrl` to an HTTPS URL on that same host and port, for example `https://registry.example.com/custom`. The executor appends the mirror endpoint and organization. Keep credentials out of this URL.
+
+The chart appends the `terrakube-executor-mirror` ConfigMap to persistent workers and to the API's list of ConfigMaps for new ephemeral Jobs. Custom ConfigMaps retain their order and must still supply the matching registry domain or public URL and worker settings. If no job ConfigMap is specified, the chart also supplies `terrakube-executor-config`. For legacy workers with `executor.enabled: false`, put the name of an existing Secret in the `api.ephemeralExecution.secretName` list. Zero-secret workers do not need this Secret.
+
+Keep the mirror configuration under operator control. Do not add these settings to workspace variables or to `EPHEMERAL_JOB_ENV_VARS`.
 
 ## Enable OTEL for Terrakube components
 
@@ -247,4 +251,35 @@ api:
   - name: dynamic-credentials
     mountPath: /etc/terrakube/credentials
     readOnly: true
+```
+
+## Zero-secret executor
+
+Legacy authentication is the default. Upgrade the API and registry before switching workers. Drain old jobs, then set `executor.zeroSecret.enabled=true` with matching 2.35.0 or later images once available. For custom tags, verify bootstrap support in all three builds before enabling it. Persistent workers omit the legacy Secret even with `emptyDirSecret` enabled. External executor ConfigMaps must supply the same mode settings as the generated one. Remove credential overrides first.
+
+With `api.ephemeralExecution.enabled=true`, the API also needs Secret creation in the release namespace. External RBAC must grant `create` only on Secrets plus the Job permissions from `charts/terrakube/templates/rbac-api.yaml`. Prefer a dedicated namespace. Restrict Pod creation, exec and Secret access. Executor accounts need no extra permissions. Kubernetes collects each claim Secret with its Job. For rollback drain workers and restore legacy credentials before switching modes.
+
+Under `api.ephemeralExecution`, use `allowedConfigMaps` for trusted sources and `allowedConfigMapMountPaths` or `allowedPluginCacheMountPaths` for exact additional destinations. For the read-only CA binding also set `trustedCaConfigMap` to the allowed certificate map. Run `bash charts/terrakube/test-zero-secret.sh` after building chart dependencies.
+
+See the [executor rollout guide](https://github.com/terrakube-io/terrakube/blob/main/docs/ops/zero-secret-executor.md) for the matching application release. Configure cache and token limits under `api.executorGateway`. For example, to rebuild the cache on first use and enable an ephemeral pool alongside the persistent executor, use the following values with compatible images:
+
+```yaml
+registry:
+  version: "2.35.0"
+executor:
+  version: "2.35.0"
+  zeroSecret:
+    enabled: true
+api:
+  version: "2.35.0"
+  serviceAccountName: terrakube-api
+  executorGateway:
+    BinaryCacheTrustExisting: false
+    BinaryCacheWarmDays: 30
+  ephemeralExecution:
+    enabled: true
+    allowedConfigMaps: [worker-ca]
+    trustedCaConfigMap: worker-ca
+    allowedConfigMapMountPaths: [/opt/project/config]
+    allowedJobEnvVars: [PROJECT_SETTING]
 ```

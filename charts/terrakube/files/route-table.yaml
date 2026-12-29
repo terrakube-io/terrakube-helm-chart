@@ -19,13 +19,23 @@ routes:
     component: api
     status: canonical
     auth: public
+  - prefix: /.well-known/oauth-protected-resource/api/mcp
+    match: exact
+    component: api
+    status: canonical
+    auth: public
+  - prefix: /.well-known/oauth-authorization-server/api/mcp
+    match: exact
+    component: api
+    status: canonical
+    auth: public
   - prefix: /api/private-registry/
     match: prefix
     component: registry
     strip: /api/private-registry
     status: canonical
     auth: mixed            # module downloads public, metadata authenticated
-    served_roots: [/terraform/modules/v1, /terraform/providers/v1, /terraform/readme/v1, /.well-known]
+    served_roots: [/terraform/modules/v1, /terraform/providers/v1, /terraform/providers/mirror/v1, /terraform/readme/v1, /.well-known]
   - prefix: /api/
     match: prefix
     component: api
@@ -44,6 +54,8 @@ routes:
       - /logs
       - /version
       - /oauth
+      - /mcp
+      - /mcp-oauth
       - /webhook
       - /callback
       - /app
@@ -52,14 +64,20 @@ routes:
       - /terraform/index.json
       - /tofu/index.json
       - /registry/v1
+      - /module/v1
+      - /provider/v1
       - /proxy/v1
       - /notification/v1
       - /vcs/v1
       - /policy/v1
+      - /drift/v1
+      - /cost/v1
       - /importer
       - /admin/v1
       - /migrate/v1
       - /execution/v1
+      - /internal/v1
+      - /public/v1
       - /.well-known
   - prefix: /dex/
     match: prefix
