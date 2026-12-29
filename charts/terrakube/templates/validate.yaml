@@ -12,8 +12,15 @@
 {{- if .Values.valkey.auth.aclConfig -}}
 {{- fail "valkey.auth.aclConfig is not supported for the bundled Valkey deployment" -}}
 {{- end -}}
-{{- if or (ne (len .Values.valkey.auth.aclUsers) 1) (not (hasKey .Values.valkey.auth.aclUsers "default")) -}}
-{{- fail "Bundled Valkey requires exactly one ACL user named default" -}}
+{{- $users := .Values.valkey.auth.aclUsers -}}
+{{- if or (not (hasKey $users "default")) (not (empty (omit $users "default" "replica"))) -}}
+{{- fail "Bundled Valkey only supports the default application user and the dedicated replica user" -}}
+{{- end -}}
+{{- if or (.Values.valkey.replica).enabled (hasKey $users "replica") -}}
+{{- $replica := get $users "replica" | default dict -}}
+{{- if or (ne (.Values.valkey.replica).replicationUser "replica") (hasKey $replica "password") (ne ($replica.passwordKey | default "") "TerrakubeValkeyReplicationPassword") (ne ($replica.permissions | default "") "-@all +psync +replconf +ping") -}}
+{{- fail "Replica mode requires the fixed replica user and dedicated TerrakubeValkeyReplicationPassword key" -}}
+{{- end -}}
 {{- end -}}
 {{- $defaultUser := index .Values.valkey.auth.aclUsers "default" | default dict -}}
 {{- if $defaultUser.password -}}

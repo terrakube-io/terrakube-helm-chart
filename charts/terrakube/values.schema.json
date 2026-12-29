@@ -1638,7 +1638,14 @@
             "valkey": {
                 "required": ["auth"],
                 "properties": {
-                    "auth": { "$ref": "#/definitions/bundledValkeyAuth" }
+                    "auth": { "$ref": "#/definitions/bundledValkeyAuth" },
+                    "replica": {
+                        "type": "object",
+                        "properties": {
+                            "enabled": { "type": "boolean" },
+                            "replicationUser": { "type": "string", "const": "replica" }
+                        }
+                    }
                 }
             }
         }
@@ -1654,7 +1661,7 @@
                 "aclUsers": {
                     "type": "object",
                     "minProperties": 1,
-                    "maxProperties": 1,
+                    "maxProperties": 2,
                     "required": [
                         "default"
                     ],
@@ -1680,9 +1687,21 @@
                                 }
                             },
                             "additionalProperties": false
+                        },
+                        "replica": {
+                            "type": "object",
+                            "required": ["permissions", "passwordKey"],
+                            "properties": {
+                                "permissions": { "type": "string", "const": "-@all +psync +replconf +ping" },
+                                "passwordKey": { "type": "string", "const": "TerrakubeValkeyReplicationPassword" }
+                            },
+                            "additionalProperties": false
                         }
                     },
                     "additionalProperties": false
+                },
+                "initializeOnUpgrade": {
+                    "type": "boolean"
                 },
                 "createSecret": {
                     "type": "boolean"

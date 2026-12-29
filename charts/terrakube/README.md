@@ -300,11 +300,16 @@ Deploys [Terrakube](https://github.com/terrakube-io/terrakube) on Kubernetes.
 | ui.serviceAnnotations | object | `{}` | Annotations for the Service |
 | ui.serviceType | string | `"ClusterIP"` | Kubernetes service type (ClusterIP/NodePort/LoadBalancer) |
 | ui.version | string | `""` | Terrakube UI version |
-| valkey | object | `{"auth":{"aclUsers":{"default":{"passwordKey":"TerrakubeRedisPassword","permissions":"~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous +info"}},"createSecret":true,"enabled":true,"usersExistingSecret":"@release"},"image":{"repository":"valkey/valkey","tag":""}}` | Default Valkey Configuration Uses the official Valkey Helm chart (https://github.com/valkey-io/valkey-helm). Authentication is ACL-based. The chart generates a release-specific Secret by default and reuses its value on upgrades; set createSecret=false to supply it. |
+| valkey | object | `{"auth":{"aclUsers":{"default":{"passwordKey":"TerrakubeRedisPassword","permissions":"~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous +info"},"replica":{"passwordKey":"TerrakubeValkeyReplicationPassword","permissions":"-@all +psync +replconf +ping"}},"createSecret":true,"enabled":true,"initializeOnUpgrade":false,"usersExistingSecret":"@release"},"image":{"repository":"valkey/valkey","tag":""},"replica":{"enabled":false,"replicationUser":"replica"}}` | Default Valkey Configuration Uses the official Valkey Helm chart (https://github.com/valkey-io/valkey-helm). Authentication is ACL-based. The chart generates a release-specific Secret by default and reuses its value on upgrades; set createSecret=false to supply it. |
 | valkey.auth.aclUsers.default.passwordKey | string | `"TerrakubeRedisPassword"` | Key in usersExistingSecret containing the default user's password |
 | valkey.auth.aclUsers.default.permissions | string | `"~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous +info"` | Fixed application ACL with INFO enabled for the API and executor health checks |
+| valkey.auth.aclUsers.replica.passwordKey | string | `"TerrakubeValkeyReplicationPassword"` | Dedicated key in usersExistingSecret, required only for replica mode |
+| valkey.auth.aclUsers.replica.permissions | string | `"-@all +psync +replconf +ping"` | Only in replica mode. PSYNC grants access to the entire replication stream. |
 | valkey.auth.createSecret | bool | `true` | Create a release-owned Secret with an upgrade-stable random password |
+| valkey.auth.initializeOnUpgrade | bool | `false` | Allow first enablement on a live upgrade from external Redis |
 | valkey.auth.usersExistingSecret | string | `"@release"` | Secret containing the password. Use @release to generate a name from the Valkey service. |
+| valkey.replica.enabled | bool | `false` | Enable a primary and replicas with a separate password for replication |
+| valkey.replica.replicationUser | string | `"replica"` | Use the dedicated replication identity when the upstream replica workload is enabled |
 | valkeyNetworkPolicy | object | `{"enabled":true,"extraIngress":[]}` | Network isolation for the bundled Valkey pods |
 | valkeyNetworkPolicy.enabled | bool | `true` | Create ingress isolation for bundled Valkey consumers |
 | valkeyNetworkPolicy.extraIngress | list | `[]` | Additional NetworkPolicy ingress rules for trusted clients or metrics collectors |

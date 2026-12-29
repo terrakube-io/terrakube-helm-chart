@@ -259,6 +259,16 @@ server starts. If that check fails, correct the Secret and recreate the pod.
 Use managed credentials for offline rendering and GitOps. Upgrades using
 generated credentials require live access to the existing Secret.
 
+To run replicas, set `valkey.replica.enabled=true` and choose a
+`valkey.replica.persistence.size` for each pod. The chart adds a separate
+`replica` identity and generates a second password. For a managed Secret, add a distinct
+`TerrakubeValkeyReplicationPassword` key before enabling replicas. Use a long
+random value with only letters, digits or `._+=/-` and no trailing newline.
+The replica user can run only `PING`, `REPLCONF` and `PSYNC`. Protect this key
+and the replica volumes like the full dataset. The replication stream carries
+all keys and the upstream chart writes the password into the replica configuration.
+Standalone mode omits this user and needs only the application password.
+
 The default `valkeyNetworkPolicy` admits port 6379 only from this release's API,
 legacy persistent executor and Valkey pods. Its selectors match the dependency's
 `app.kubernetes.io/name` and `app.kubernetes.io/instance` labels, and its port follows
@@ -274,7 +284,7 @@ and executor images to zero-secret mode, disable ephemeral execution, or use ext
 Redis protected by an independently managed policy. The chart never falls back to
 namespace-wide Valkey ingress.
 
-The bundled ACL removes administrative and dangerous commands, then allows
+The application ACL removes administrative and dangerous commands, then allows
 only `INFO` from those groups. The API and executor use it for Spring Boot's
 Redis health check. Authenticated clients can read server statistics and
 version information. The chart rejects inline passwords, extra ACL users,

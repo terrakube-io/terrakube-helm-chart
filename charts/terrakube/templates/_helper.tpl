@@ -55,6 +55,11 @@ fail the packaged chart tests rather than fall back to a shared Secret.
 {{- $_ := set .Values.auth "usersExistingSecret" (printf "%s-credentials" $name) -}}
 {{- end -}}
 {{- if and .Values.auth.enabled (hasKey .Values.auth "createSecret") -}}
+{{- /* The dependency writes every configured ACL identity. Standalone pods must never
+       obtain a replication grant or require the extra credential. */ -}}
+{{- if not .Values.replica.enabled -}}
+{{- $_ := unset .Values.auth.aclUsers "replica" -}}
+{{- end -}}
 {{- $check := include "terrakube.valkeyCredentialCheck" . | fromYaml -}}
 {{- $extra := .Values.extraInitContainers | default list -}}
 {{- if not (has $check $extra) -}}
@@ -80,8 +85,17 @@ command:
   - |
     password=$(cat /valkey-users-secret/TerrakubeRedisPassword)
     test -n "$password" || { echo "Empty Valkey credential" >&2; exit 1; }
-    digest=$(printf '%s' "$password" | sha256sum | cut -d ' ' -f 1)
+    digest=$(sha256sum /valkey-users-secret/TerrakubeRedisPassword | cut -d ' ' -f 1)
     grep -Fq "user default on #$digest " /etc/valkey/users.acl
+    {{- if .Values.replica.enabled }}
+    replica=$(cat /valkey-users-secret/TerrakubeValkeyReplicationPassword)
+    case "$replica" in
+      ""|*[!A-Za-z0-9._+=/-]*) echo "Invalid Valkey replication credential" >&2; exit 1 ;;
+    esac
+    test "$replica" != "$password" || { echo "Valkey credentials must differ" >&2; exit 1; }
+    digest=$(sha256sum /valkey-users-secret/TerrakubeValkeyReplicationPassword | cut -d ' ' -f 1)
+    grep -Fq "user replica on #$digest " /etc/valkey/users.acl
+    {{- end }}
 volumeMounts:
   - name: valkey-users-secret
     mountPath: /valkey-users-secret

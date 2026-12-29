@@ -216,8 +216,15 @@ valkey:
   image:
     repository: valkey/valkey
     tag: ""
+  replica:
+    # -- Enable a primary and replicas with a separate password for replication
+    enabled: false
+    # -- Use the dedicated replication identity when the upstream replica workload is enabled
+    replicationUser: "replica"
   auth:
     enabled: true
+    # -- Allow first enablement on a live upgrade from external Redis
+    initializeOnUpgrade: false
     # -- Create a release-owned Secret with an upgrade-stable random password
     createSecret: true
     # -- Secret containing the password. Use @release to generate a name from the Valkey service.
@@ -228,6 +235,11 @@ valkey:
         permissions: "~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous +info"
         # -- Key in usersExistingSecret containing the default user's password
         passwordKey: "TerrakubeRedisPassword"
+      replica:
+        # -- Only in replica mode. PSYNC grants access to the entire replication stream.
+        permissions: "-@all +psync +replconf +ping"
+        # -- Dedicated key in usersExistingSecret, required only for replica mode
+        passwordKey: "TerrakubeValkeyReplicationPassword"
 
 # -- Network isolation for the bundled Valkey pods
 valkeyNetworkPolicy:

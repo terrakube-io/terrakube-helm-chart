@@ -11,8 +11,9 @@ Always run `helm repo update` and review the values you override against the [va
 
 ## Bundled Valkey migration
 
-Skip this section for external Redis (`api.defaultRedis=false`). Drain running
-jobs and plan a short interruption while Valkey and its clients switch credentials.
+Skip this section if staying on external Redis (`api.defaultRedis=false`).
+Drain running jobs and plan a short interruption while Valkey and its clients
+switch credentials.
 Legacy ephemeral jobs lack release labels. Disable ephemeral execution, enable
 zero-secret mode on compatible images, or use external Redis before upgrading.
 Check that your network plugin enforces NetworkPolicy and review
@@ -22,6 +23,19 @@ Remove old ACL overrides and inline passwords. With current chart defaults,
 Helm checks ownership of the old Valkey Secret and generates a new password on
 the first live upgrade. Subsequent upgrades preserve it. For GitOps or offline
 rendering use an [existing Secret](configuration.md#bundled-valkey-credentials-and-network-access).
+
+**Switching from external Redis**. Back up any data you need first. The chart
+starts an empty Valkey instance and does not copy external data. For the first
+live upgrade set `api.defaultRedis=true` and `valkey.auth.initializeOnUpgrade=true`.
+Remove the latter setting afterwards. Helm checks the previous release's API or
+executor ConfigMap and requires the target Service and workload names to be free.
+An existing generated Secret still takes precedence. Restore a lost Secret from
+backup before retrying an upgrade.
+
+**Replicas**. For operator-managed credentials, add the separate
+[replication key](configuration.md#bundled-valkey-credentials-and-network-access)
+before upgrading. Verify `master_link_status:up` in `INFO replication` on each
+replica before resuming jobs.
 
 If reusing 4.7.x values, apply the [migration overlay](../examples/valkey-upgrade.yaml)
 from the same checkout. It clears the old inline password and supplies the new

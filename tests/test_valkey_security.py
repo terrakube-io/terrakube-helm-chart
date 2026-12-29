@@ -11,6 +11,7 @@ import yaml
 CHART = Path(__file__).resolve().parents[1] / "charts/terrakube"
 ACL = ("~* &* +@read +@write +@connection +@transaction +@scripting "
        "+@pubsub -@admin -@dangerous +info")
+REPLICA_KEY = "TerrakubeValkeyReplicationPassword"
 
 
 def helm(*arguments, release="test", namespace="terrakube", check=True):
@@ -54,6 +55,8 @@ class ValkeySecurityTest(unittest.TestCase):
         init = resources[("ConfigMap", "test-valkey-init-scripts")]["data"]["init.sh"]
         self.assertIn(f'user default on #$PASSHASH {ACL}"', init)
         self.assertNotIn("+@all", init)
+        self.assertNotIn("user replica", init)
+        self.assertNotIn(REPLICA_KEY, secret["stringData"])
         self.assertLess(init.index("+@pubsub"), init.index("-@admin -@dangerous"))
 
     def test_upgrade_preserves_only_info_after_category_denials(self):
@@ -118,7 +121,23 @@ class ValkeySecurityTest(unittest.TestCase):
                         resources = {(doc["kind"], doc["metadata"]["name"]): doc
                                      for doc in yaml.safe_load_all(raw) if doc}
                         self.assertEqual(("Secret", secret) in resources, not external)
+                        script = resources[("ConfigMap", "sample-valkey-init-scripts")]["data"]["init.sh"]
+                        self.assertEqual('user replica on #$PASSHASH -@all +psync +replconf +ping"'
+                                         in script, replica)
+                        self.assertEqual("masteruser replica" in script, replica)
+                        self.assertIn(f'user default on #$PASSHASH {ACL}"', script)
+                        if not external:
+                            data = resources[("Secret", secret)]["stringData"]
+                            self.assertEqual(REPLICA_KEY in data, replica)
+                            if replica:
+                                self.assertEqual(len(data[REPLICA_KEY]), 64)
+                                self.assertNotEqual(data["TerrakubeRedisPassword"], data[REPLICA_KEY])
+                        for name in ("terrakube-api", "terrakube-executor"):
+                            consumer = resources[("Deployment", name)]
+                            self.assertNotIn(REPLICA_KEY, str(consumer))
+                            self.assertNotIn(secret, env_from_names(consumer))
                         pod = resources[(kind, "sample-valkey")]["spec"]["template"]["spec"]
+                        self.assertEqual(REPLICA_KEY in pod["initContainers"][1]["command"][2], replica)
                         self.assertEqual([v["secret"]["secretName"] for v in pod["volumes"]
                                           if v["name"] == "valkey-users-secret"], [secret])
                         self.assertEqual([c["name"] for c in pod["initContainers"]], [
@@ -128,6 +147,22 @@ class ValkeySecurityTest(unittest.TestCase):
                                          pod["containers"][0]["image"])
                         self.assertEqual(password_env(resources[("Deployment", "terrakube-api")]),
                                          [{"key": "TerrakubeRedisPassword", "name": secret}])
+
+    def test_replica_permissions_and_credentials_cannot_be_reassigned(self):
+        for override in (
+            "valkey.replica.replicationUser=default",
+            "valkey.auth.aclUsers.replica.passwordKey=TerrakubeRedisPassword",
+            "valkey.auth.aclUsers.replica.password=inline",
+            "valkey.auth.aclUsers.replica.permissions=+@all",
+            f"valkey.auth.aclUsers.default.permissions={ACL} +psync",
+        ):
+            for flags in ([], ["--skip-schema-validation"]):
+                with self.subTest(override=override, flags=flags):
+                    result = helm(*flags, "--set", "valkey.replica.enabled=true",
+                                  "--set", "valkey.replica.persistence.size=1Gi",
+                                  "--set-string", override, check=False)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertNotIn("unknown flag", result.stderr)
 
     def test_network_policy_selects_dependency_labels_and_port(self):
         resources = render(
@@ -230,10 +265,12 @@ class ValkeySecurityTest(unittest.TestCase):
         ])
 
     def test_offline_upgrade_cannot_replace_generated_password(self):
-        result = helm("--is-upgrade", check=False)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Generated Valkey Secret test-valkey-credentials is unavailable",
-                      result.stderr)
+        for initialize in ("true", "false"):
+            result = helm("--is-upgrade", "--set", f"valkey.auth.initializeOnUpgrade={initialize}",
+                          check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Generated Valkey Secret test-valkey-credentials is unavailable",
+                          result.stderr)
 
     def test_external_redis_omits_bundled_controls(self):
         resources = render("--set", "api.defaultRedis=false")
