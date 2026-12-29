@@ -25,8 +25,11 @@ the first live upgrade. Subsequent upgrades preserve it. For GitOps or offline
 rendering use an [existing Secret](configuration.md#bundled-valkey-credentials-and-network-access).
 
 **Switching from external Redis**. Back up any data you need first. The chart
-starts an empty Valkey instance and does not copy external data. For the first
-live upgrade set `api.defaultRedis=true` and `valkey.auth.initializeOnUpgrade=true`.
+does not copy data from external Redis. Check any existing
+`valkey.dataStorage.persistentVolumeClaimName` and retained replica claims for
+old data before enabling Valkey. Use fresh storage if you need an empty instance.
+For the first live upgrade set `api.defaultRedis=true` and
+`valkey.auth.initializeOnUpgrade=true`.
 Remove the latter setting afterwards. Helm checks the previous release's API or
 executor ConfigMap and requires the target Service and workload names to be free.
 An existing generated Secret still takes precedence. Restore a lost Secret from
