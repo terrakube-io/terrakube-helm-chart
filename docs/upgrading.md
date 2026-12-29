@@ -30,8 +30,13 @@ does not copy data from external Redis. Check any existing
 old data before enabling Valkey. Use fresh storage if you need an empty instance.
 For the first live upgrade set `api.defaultRedis=true` and
 `valkey.auth.initializeOnUpgrade=true`.
-Remove the latter setting afterwards. Helm checks the previous release's API or
-executor ConfigMap and requires the target Service and workload names to be free.
+On the next upgrade, explicitly set `valkey.auth.initializeOnUpgrade=false`.
+When using `--reuse-values`, pass `--set valkey.auth.initializeOnUpgrade=false`
+on that upgrade. Removing it from a values file alone leaves the saved opt-in
+in place.
+
+Helm checks the previous release's API or executor ConfigMap and requires the
+target Service and workload names to be free.
 An existing generated Secret still takes precedence. Restore a lost Secret from
 backup before retrying an upgrade.
 
