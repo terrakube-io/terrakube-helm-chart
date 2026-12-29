@@ -67,6 +67,9 @@ spec:
           containerPort: {{ .Values.api.otel.metrics.port | default "9464" }}
         {{- end }}
         env:
+        {{- if .Values.api.defaultRedis }}
+        {{- include "terrakube.valkeyPasswordEnv" . | nindent 8 }}
+        {{- end }}
         {{- if .Values.api.ephemeralExecution.enabled }}
         - name: ExecutorEphemeralNamespace
           value: {{ .Release.Namespace }}
@@ -163,10 +166,6 @@ spec:
         {{- range .Values.api.secrets }}
         - secretRef:
             name: {{ . | quote }}
-        {{- end }}
-        {{- if .Values.api.defaultRedis }}
-        - secretRef:
-            name: {{ include "terrakube.valkeySecretName" . | quote }}
         {{- end }}
         startupProbe:
           httpGet:

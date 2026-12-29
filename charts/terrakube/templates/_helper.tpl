@@ -42,11 +42,69 @@ created by the dependency.
 {{- end }}
 
 {{/*
-Use an explicitly configured Secret or derive an installation-specific name.
-The vendored Valkey chart uses the same fallback.
+The upstream 0.9.4 dependency reads usersExistingSecret as a literal string.
+Resolve the release marker at its fullname entry point, before it emits the
+Secret reference in either workload. Never evaluate user input as a template.
+The marker is deliberately not a Kubernetes name. A dependency change must
+fail the packaged chart tests rather than fall back to a shared Secret.
 */}}
+{{- define "valkey.fullname" -}}
+{{- $ctx := dict "Values" (dict "valkey" .Values) "Release" .Release -}}
+{{- $name := include "terrakube.valkeyFullname" $ctx -}}
+{{- if and .Values.auth.createSecret (eq .Values.auth.usersExistingSecret "@release") -}}
+{{- $_ := set .Values.auth "usersExistingSecret" (printf "%s-credentials" $name) -}}
+{{- end -}}
+{{- if and .Values.auth.enabled (hasKey .Values.auth "createSecret") -}}
+{{- $check := include "terrakube.valkeyCredentialCheck" . | fromYaml -}}
+{{- $extra := .Values.extraInitContainers | default list -}}
+{{- if not (has $check $extra) -}}
+{{- $_ := set .Values "extraInitContainers" (prepend $extra $check) -}}
+{{- end -}}
+{{- end -}}
+{{- $name -}}
+{{- end }}
+
+{{/*
+The upstream init script accepts an empty file. Check both the mounted key
+and the ACL it actually generated before allowing the server to start.
+*/}}
+{{- define "terrakube.valkeyCredentialCheck" -}}
+name: check-valkey-credential
+image: {{ include "valkey.image" . | quote }}
+imagePullPolicy: {{ .Values.image.pullPolicy }}
+securityContext:
+  {{- toYaml .Values.securityContext | nindent 2 }}
+command:
+  - sh
+  - -ec
+  - |
+    password=$(cat /valkey-users-secret/TerrakubeRedisPassword)
+    test -n "$password" || { echo "Empty Valkey credential" >&2; exit 1; }
+    digest=$(printf '%s' "$password" | sha256sum | cut -d ' ' -f 1)
+    grep -Fq "user default on #$digest " /etc/valkey/users.acl
+volumeMounts:
+  - name: valkey-users-secret
+    mountPath: /valkey-users-secret
+    readOnly: true
+  - name: valkey-acl
+    mountPath: /etc/valkey
+    readOnly: true
+{{- end }}
+
 {{- define "terrakube.valkeySecretName" -}}
-{{- default (printf "%s-credentials" (include "terrakube.valkeyFullname" .)) .Values.valkey.auth.usersExistingSecret -}}
+{{- if eq .Values.valkey.auth.usersExistingSecret "@release" -}}
+{{- printf "%s-credentials" (include "terrakube.valkeyFullname" .) -}}
+{{- else -}}
+{{- .Values.valkey.auth.usersExistingSecret -}}
+{{- end -}}
+{{- end }}
+
+{{- define "terrakube.valkeyPasswordEnv" -}}
+- name: TerrakubeRedisPassword
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "terrakube.valkeySecretName" . | quote }}
+      key: TerrakubeRedisPassword
 {{- end }}
 
 {{/*

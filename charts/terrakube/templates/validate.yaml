@@ -1,5 +1,11 @@
 {{- $executor := .Values.executor -}}
 {{- if .Values.api.defaultRedis -}}
+{{- if not (hasKey .Values.valkey.auth "createSecret") -}}
+{{- fail "When reusing old chart values, include examples/valkey-upgrade.yaml or reset to the new defaults" -}}
+{{- end -}}
+{{- if or (empty .Values.valkey.auth.usersExistingSecret) (and (not .Values.valkey.auth.createSecret) (eq .Values.valkey.auth.usersExistingSecret "@release")) -}}
+{{- fail "Set valkey.auth.usersExistingSecret to an existing Secret name or enable valkey.auth.createSecret and use @release" -}}
+{{- end -}}
 {{- if not .Values.valkey.auth.enabled -}}
 {{- fail "valkey.auth.enabled must remain true when api.defaultRedis is enabled" -}}
 {{- end -}}

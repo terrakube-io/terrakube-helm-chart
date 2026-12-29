@@ -4,15 +4,41 @@ Always run `helm repo update` and review the values you override against the [va
 
 ## Unreleased
 
-- Upgrading rotates the historical bundled Valkey password to a release-specific generated Secret. Online Helm upgrades recognize the release's legacy Valkey Secret; offline or GitOps upgrades must set `valkey.auth.createSecret=false` and pre-create `valkey.auth.usersExistingSecret` with the `TerrakubeRedisPassword` key.
-- Generated credentials are preserved through upgrades and the Secret is retained for rollback. A fresh install refuses to reuse a retained Secret. After a successful rollback window, delete credentials that are no longer referenced.
-- The bundled Valkey ACL is fixed and deny-last. Remove overrides for `password`, `permissions`, `aclConfig` or additional ACL users before upgrading.
-- The bundled Valkey is ingress-isolated to this release's API, persistent legacy executor and Valkey pods. Add only trusted clients or metrics collectors to `valkeyNetworkPolicy.extraIngress` before upgrading.
-- Legacy ephemeral execution with bundled Valkey now fails validation because those jobs lack release-specific labels. Migrate compatible components to zero-secret mode, disable ephemeral execution, or move to independently isolated external Redis first.
-- Rotate by creating a new externally managed Secret name and upgrading all Valkey consumers together. Keep the old Secret and values for rollback, then remove them after verification.
-- Zero-secret executor mode is opt-in and disabled by default (`executor.zeroSecret.enabled: false`), so existing installs upgrade unchanged.
+- Review [bundled Valkey migration](#bundled-valkey-migration) before upgrading from 4.7.x.
+- Zero-secret executor mode is opt-in and disabled by default (`executor.zeroSecret.enabled: false`).
 - Before enabling `executor.zeroSecret.enabled: true`, upgrade the API and registry to compatible images and drain legacy jobs.
 - When enabling `executor.zeroSecret.enabled: true` together with `api.ephemeralExecution.enabled: true`, the API Role requires `create` permission on Secrets in the release namespace (handled automatically by `templates/rbac-api.yaml`).
+
+## Bundled Valkey migration
+
+Skip this section for external Redis (`api.defaultRedis=false`). Drain running
+jobs and plan a short interruption while Valkey and its clients switch credentials.
+Legacy ephemeral jobs lack release labels. Disable ephemeral execution, enable
+zero-secret mode on compatible images, or use external Redis before upgrading.
+Check that your network plugin enforces NetworkPolicy and review
+`valkeyNetworkPolicy.extraIngress` for trusted clients.
+
+Remove old ACL overrides and inline passwords. With current chart defaults,
+Helm checks ownership of the old Valkey Secret and generates a new password on
+the first live upgrade. Subsequent upgrades preserve it. For GitOps or offline
+rendering use an [existing Secret](configuration.md#bundled-valkey-credentials-and-network-access).
+
+If reusing 4.7.x values, apply the [migration overlay](../examples/valkey-upgrade.yaml)
+from the same checkout. It clears the old inline password and supplies the new
+ACL and Secret settings. Put it after any saved values file. Reapply any
+external Secret settings last. A bare `--reuse-values` with the old defaults
+fails validation to prevent reinstating the old credentials.
+
+```sh
+helm upgrade "$RELEASE" ./charts/terrakube -n "$NAMESPACE" \
+  --reuse-values -f examples/valkey-upgrade.yaml --wait
+```
+
+Check that the API and executor can reach Valkey before reopening traffic.
+Retain the previous values and Secrets for rollback. A chart-only rollback to
+4.7.x restores the old credential. The generated Secret is kept for a later
+upgrade. Delete unused Secrets after the rollback window. If you also changed
+the API version, follow the recovery steps below before attempting rollback.
 
 ## API upgrade from 2.34.x to 2.35.0 or later
 

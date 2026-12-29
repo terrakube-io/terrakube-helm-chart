@@ -23,14 +23,15 @@ data:
   TerrakubeUiURL: '{{- if .Values.ingress.useTls }}https{{else}}http{{ end }}://{{ .Values.ingress.ui.domain }}{{- if .Values.ingress.ui.port }}:{{ .Values.ingress.ui.port }}{{- end }}'
   {{- end }}
   TERRAKUBE_ADMIN_GROUP: '{{ .Values.security.adminGroup }}'
-  TerrakubeRedisPort: '{{ .Values.api.properties.redisPort }}'
   DynamicCredentialPublicKeyPath: '{{ .Values.api.dynamicCredentials.publicKeyPath }}'
   DynamicCredentialPrivateKeyPath: '{{ .Values.api.dynamicCredentials.privateKeyPath }}'
   {{- if .Values.api.defaultRedis }}
   #Default Valkey
-  TerrakubeRedisHostname: '{{ .Release.Name }}-valkey'
+  TerrakubeRedisPort: {{ (.Values.valkey.service).port | default 6379 | quote }}
+  TerrakubeRedisHostname: {{ include "terrakube.valkeyFullname" . | quote }}
   {{- else }}
   #Custom Redis
+  TerrakubeRedisPort: '{{ .Values.api.properties.redisPort }}'
   TerrakubeRedisHostname: '{{ .Values.api.properties.redisHostname }}'
   {{- end }}
 

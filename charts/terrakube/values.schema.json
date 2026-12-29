@@ -1594,55 +1594,7 @@
             "type": "object",
             "properties": {
                 "auth": {
-                    "type": "object",
-                    "properties": {
-                        "aclConfig": {
-                            "type": "string",
-                            "maxLength": 0
-                        },
-                        "aclUsers": {
-                            "type": "object",
-                            "minProperties": 1,
-                            "maxProperties": 1,
-                            "required": [
-                                "default"
-                            ],
-                            "properties": {
-                                "default": {
-                                    "type": "object",
-                                    "required": [
-                                        "passwordKey",
-                                        "permissions"
-                                    ],
-                                    "properties": {
-                                        "password": {
-                                            "type": "string",
-                                            "maxLength": 0
-                                        },
-                                        "passwordKey": {
-                                            "type": "string",
-                                            "const": "TerrakubeRedisPassword"
-                                        },
-                                        "permissions": {
-                                            "type": "string",
-                                            "const": "~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous"
-                                        }
-                                    },
-                                    "additionalProperties": false
-                                }
-                            },
-                            "additionalProperties": false
-                        },
-                        "createSecret": {
-                            "type": "boolean"
-                        },
-                        "enabled": {
-                            "type": "boolean"
-                        },
-                        "usersExistingSecret": {
-                            "type": "string"
-                        }
-                    }
+                    "type": "object"
                 },
                 "image": {
                     "type": "object",
@@ -1670,6 +1622,86 @@
                     }
                 }
             }
+        }
+    },
+    "if": {
+        "properties": {
+            "api": {
+                "properties": {
+                    "defaultRedis": { "const": true }
+                }
+            }
+        }
+    },
+    "then": {
+        "properties": {
+            "valkey": {
+                "required": ["auth"],
+                "properties": {
+                    "auth": { "$ref": "#/definitions/bundledValkeyAuth" }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "bundledValkeyAuth": {
+            "type": "object",
+            "properties": {
+                "aclConfig": {
+                    "type": "string",
+                    "maxLength": 0
+                },
+                "aclUsers": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "maxProperties": 1,
+                    "required": [
+                        "default"
+                    ],
+                    "properties": {
+                        "default": {
+                            "type": "object",
+                            "required": [
+                                "passwordKey",
+                                "permissions"
+                            ],
+                            "properties": {
+                                "password": {
+                                    "type": "string",
+                                    "maxLength": 0
+                                },
+                                "passwordKey": {
+                                    "type": "string",
+                                    "const": "TerrakubeRedisPassword"
+                                },
+                                "permissions": {
+                                    "type": "string",
+                                    "const": "~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous"
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "createSecret": {
+                    "type": "boolean"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "usersExistingSecret": {
+                    "type": "string",
+                    "maxLength": 253,
+                    "pattern": "^(@release|[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)$"
+                }
+            },
+            "required": [
+                "enabled",
+                "createSecret",
+                "usersExistingSecret",
+                "aclUsers"
+            ]
         }
     }
 }

@@ -233,16 +233,15 @@ api:
 
 ## Bundled Valkey credentials and network access
 
-The bundled Valkey now uses an installation-specific password in
-`valkey.auth.usersExistingSecret`. By default the chart derives the Secret name from
-the Valkey fullname (for example, `my-release-valkey-credentials`), generates a
-64-character password, and preserves it with `lookup` on upgrades. The Secret is
-labelled and annotated for its release; installation fails instead of adopting a
-pre-existing Secret with that name. API and persistent legacy executor pods reference
-the same Secret, while the password is never stored in chart values.
+The default `valkey.auth.usersExistingSecret: "@release"` derives the Secret name
+from the Valkey service name, for example `my-release-valkey-credentials`. The
+chart generates a 64-character password and retrieves it with `lookup` on
+upgrades. An install fails if that Secret already exists. The API and persistent
+legacy executor read only the `TerrakubeRedisPassword` key. Use a dedicated
+Secret because Valkey mounts the entire Secret.
 
-To manage the credential externally, create a Secret with the configured key before
-installing and disable chart ownership:
+To manage the credential externally, create the Secret before installation and
+disable chart ownership.
 
 ```yaml
 valkey:
@@ -254,11 +253,11 @@ valkey:
         passwordKey: TerrakubeRedisPassword
 ```
 
-The Secret must contain a non-empty `TerrakubeRedisPassword` key. The Valkey init
-container exits without creating its ACL file when that key is absent. Use this
-externally managed mode for offline rendering and GitOps controllers: a generated-mode
-upgrade fails when `lookup` cannot recover the existing password, preventing an
-unplanned credential replacement.
+Use a non-empty `TerrakubeRedisPassword` value without a trailing newline.
+An init container checks the credential against the generated ACL before the
+server starts. If that check fails, correct the Secret and recreate the pod.
+Use managed credentials for offline rendering and GitOps. Upgrades using
+generated credentials require live access to the existing Secret.
 
 The default `valkeyNetworkPolicy` admits port 6379 only from this release's API,
 legacy persistent executor and Valkey pods. Its selectors match the dependency's

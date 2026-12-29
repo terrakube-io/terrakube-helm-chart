@@ -182,6 +182,9 @@ spec:
           containerPort: {{ .Values.executor.otel.metrics.port | default "9464" }}
         {{- end }}
         env:
+        {{- if and .Values.api.defaultRedis (not $useEmptyDirSecret) (not $zeroSecret) }}
+        {{- include "terrakube.valkeyPasswordEnv" . | nindent 8 }}
+        {{- end }}
         {{- if $useEmptyDirSecret }}
         - name: ExecutorSecretsDirectory
           value: "/etc/terrakube/secrets"
@@ -219,10 +222,6 @@ spec:
         {{- range .Values.executor.secrets }}
         - secretRef:
             name: {{ . | quote }}
-        {{- end }}
-        {{- if .Values.api.defaultRedis }}
-        - secretRef:
-            name: {{ include "terrakube.valkeySecretName" . | quote }}
         {{- end }}
         {{- end }}
         startupProbe:
@@ -270,6 +269,9 @@ spec:
           {{- if .Values.api.defaultRedis }}
           - secret:
               name: {{ include "terrakube.valkeySecretName" . | quote }}
+              items:
+                - key: TerrakubeRedisPassword
+                  path: TerrakubeRedisPassword
           {{- end }}
       - name: writable-executor-secrets
         emptyDir:

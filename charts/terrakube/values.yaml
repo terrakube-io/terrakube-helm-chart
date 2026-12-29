@@ -220,8 +220,8 @@ valkey:
     enabled: true
     # -- Create a release-owned Secret with an upgrade-stable random password
     createSecret: true
-    # -- Existing Secret containing the password; empty derives <Valkey fullname>-credentials
-    usersExistingSecret: ""
+    # -- Secret containing the password. Use @release to generate a name from the Valkey service.
+    usersExistingSecret: "@release"
     aclUsers:
       default:
         # -- Fixed application command allowlist with administrative and dangerous commands denied last

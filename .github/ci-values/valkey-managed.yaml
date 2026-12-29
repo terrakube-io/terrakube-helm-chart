@@ -1,0 +1,9 @@
+# Externally provisioned credentials with the upstream replicated workload.
+valkey:
+  auth:
+    createSecret: false
+    usersExistingSecret: managed-cache
+  replica:
+    enabled: true
+    persistence:
+      size: 1Gi

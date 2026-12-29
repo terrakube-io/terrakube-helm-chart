@@ -32,12 +32,13 @@ data:
   TerraformStateType: 'ApiTerraformStateImpl'
   TerraformStateHttpBackend: "true"
   {{- else }}
-  TerrakubeRedisPort: '{{ .Values.api.properties.redisPort }}'
   {{- if .Values.api.defaultRedis }}
   #Default Valkey
-  TerrakubeRedisHostname: '{{ .Release.Name }}-valkey'
+  TerrakubeRedisPort: {{ (.Values.valkey.service).port | default 6379 | quote }}
+  TerrakubeRedisHostname: {{ include "terrakube.valkeyFullname" . | quote }}
   {{- else }}
   #Custom Redis
+  TerrakubeRedisPort: '{{ .Values.api.properties.redisPort }}'
   TerrakubeRedisHostname: '{{ .Values.api.properties.redisHostname }}'
   {{- end }}
 

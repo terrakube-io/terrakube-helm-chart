@@ -1,4 +1,4 @@
-{{- if and .Values.api.defaultRedis .Values.valkeyNetworkPolicy.enabled -}}
+{{- if and .Values.api.defaultRedis (dig "enabled" true (.Values.valkeyNetworkPolicy | default dict)) -}}
 {{- $valkeyName := default "valkey" .Values.valkey.nameOverride | trunc 63 | trimSuffix "-" -}}
 {{- $valkeyPort := dig "service" "port" 6379 .Values.valkey -}}
 apiVersion: networking.k8s.io/v1
@@ -45,7 +45,7 @@ spec:
       ports:
         - protocol: TCP
           port: {{ $valkeyPort }}
-    {{- with .Values.valkeyNetworkPolicy.extraIngress }}
+    {{- with (.Values.valkeyNetworkPolicy).extraIngress }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
 {{- end }}

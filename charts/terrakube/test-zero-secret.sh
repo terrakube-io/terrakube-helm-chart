@@ -35,16 +35,33 @@ for component in api executor registry; do
 done
 
 # --reuse-values replaces the new defaults with the previous chart's values.
-# Passing the old file with -f alone would retain the new defaults.
+# 4.7.20 and 4.7.21 shipped identical values.
 old=$(mktemp -d)
 trap 'rm -rf "$old"' EXIT
+valkey_upgrade="$PWD/../../examples/valkey-upgrade.yaml"
 cp -R . "$old/chart"
 git show terrakube-4.7.20:charts/terrakube/values.yaml > "$old/chart/values.yaml"
+if render --is-upgrade -f "$old/chart/values.yaml" >/dev/null 2>&1; then
+  echo "Reusing the historical bundled credentials should fail" >&2
+  exit 1
+fi
+managed='valkey.auth.createSecret=false,valkey.auth.usersExistingSecret=cache-credentials'
+saved=$(render --is-upgrade -f "$old/chart/values.yaml" -f "$valkey_upgrade" --set "$managed")
+[[ $saved == *cache-credentials* && $saved == *check-valkey-access* && $saved != *'+@all'* ]]
 cd "$old/chart"
+if render --is-upgrade >/dev/null 2>&1; then
+  echo "Reusing the historical bundled credentials should fail" >&2
+  exit 1
+fi
+reused=$(render --is-upgrade -f "$valkey_upgrade" --set "$managed")
+[[ $reused == *cache-credentials* && $reused == *check-valkey-access* && $reused != *'+@all'* ]]
+# Legacy ephemeral workers use an external Redis. Keep the original regression
+# checks independent of the bundled credential migration.
+render_external() { render --is-upgrade --set api.defaultRedis=false "$@"; }
 ephemeral=api.ephemeralExecution.enabled=true
 flags='ExecutorEphemeral(AutomountServiceAccountToken|AllowWorkspace(ServiceAccountOverride|ConfigMapOverride|ProxyEnvVars|PvcOverride))'
 for mode in false true; do
-  upgrade=$(render --is-upgrade --set "$ephemeral,executor.zeroSecret.enabled=$mode")
+  upgrade=$(render_external --set "$ephemeral,executor.zeroSecret.enabled=$mode")
   [[ ! $upgrade =~ $flags && $upgrade != *ExecutorBootstrapRefreshLeadSeconds* ]]
   if [[ $mode == true ]]; then
     [[ $upgrade == *ApiTerraformStateImpl* && $upgrade != *terrakube-executor-secrets* ]]
@@ -52,6 +69,6 @@ for mode in false true; do
     [[ $upgrade == *terrakube-executor-secrets* ]]
   fi
 done
-explicit=$(render --is-upgrade --set "$ephemeral,executor.zeroSecret.enabled=true,executor.zeroSecret.refreshLeadSeconds=0,api.ephemeralExecution.automountServiceAccountToken=false")
+explicit=$(render_external --set "$ephemeral,executor.zeroSecret.enabled=true,executor.zeroSecret.refreshLeadSeconds=0,api.ephemeralExecution.automountServiceAccountToken=false")
 [[ $explicit == *'ExecutorBootstrapRefreshLeadSeconds: "0"'* ]]
 grep -A1 'name: ExecutorEphemeralAutomountServiceAccountToken' <<< "$explicit" | grep -q 'value: "false"'
