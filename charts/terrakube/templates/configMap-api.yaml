@@ -115,6 +115,9 @@ data:
   ModuleCacheSchedule: '{{ .Values.api.cache.moduleCacheSchedule }}'
   {{- if (.Values.executor.zeroSecret).enabled }}
   ExecutorBootstrapAuthEnabled: 'true'
+  {{- if .Values.api.pullEnabled }}
+  ExecutorPullEnabled: 'true'
+  {{- end }}
   {{- range $key, $value := .Values.api.executorGateway }}
   {{ $key }}: {{ if hasSuffix "Bytes" $key }}{{ $value | int64 | quote }}{{ else }}{{ $value | quote }}{{ end }}
   {{- end }}
