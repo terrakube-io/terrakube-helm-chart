@@ -25,6 +25,15 @@ class PullChart(unittest.TestCase):
         self.assertEqual({"pull-id", "pull-work"}, mounts["pull-supervisor"])
         self.assertEqual({"pull-work"}, mounts["terrakube-executor"])
 
+    def test_pull_client_resources(self):
+        for path in ["executor", "executor.pull"]:
+            result = self.render("--set", path + ".resources.limits.memory=1Gi")
+            self.assertEqual(0, result.returncode, result.stderr)
+            spec = next(d for d in yaml.safe_load_all(result.stdout) if d and d["kind"] == "Deployment")["spec"]["template"]["spec"]
+            for client in [spec["initContainers"][0], spec["containers"][0]]:
+                self.assertEqual("1Gi", client["resources"]["limits"]["memory"])
+                self.assertEqual("RuntimeDefault", client["securityContext"]["seccompProfile"]["type"])
+
     def test_invalid_combinations(self):
         for override in ["executor.zeroSecret.enabled=false", "executor.apiServiceUrl=http://api",
                          "executor.pull.registration.existingSecret=", "ingress.executor.enabled=true",

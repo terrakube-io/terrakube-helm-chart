@@ -463,6 +463,8 @@ executor:
   # -- PUSH receives API submissions. PULL polls the remote API from an executor-only release.
   dispatchMode: PUSH
   pull:
+    # -- Resource requests and limits shared by pull registration and supervisor. Defaults to executor.resources.
+    resources: {}
     registration:
       # -- Existing Secret in this namespace with the Agent enrollment credential.
       existingSecret: ""

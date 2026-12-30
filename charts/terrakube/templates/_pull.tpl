@@ -1,6 +1,9 @@
 {{- define "terrakube.pullClient" -}}
 - name: pull-{{ .role }}
   image: {{ .root.Values.executor.image }}:{{ default .root.Chart.AppVersion .root.Values.executor.version }}
+  {{- with .root.Values.executor.pull.resources | default .root.Values.executor.resources }}
+  resources: {{- toYaml . | nindent 4 }}
+  {{- end }}
   env:
     - name: ExecutorPullRole
       value: {{ .role | quote }}
@@ -29,6 +32,8 @@
   securityContext:
     allowPrivilegeEscalation: false
     runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
     capabilities:
       drop: ["ALL"]
 {{- end }}
