@@ -17,7 +17,11 @@ MIRROR = "terrakube-executor-mirror"
 CONFIG = "terrakube-executor-config"
 VERSIONS = "api.version=2.35.0,registry.version=2.35.0,executor.version=2.35.0"
 ENABLE = "executor.properties.providerMirror.enabled=true"
-EPHEMERAL = "api.ephemeralExecution.enabled=true,api.serviceAccountName=jobs"
+# Legacy ephemeral jobs lack the release labels required by bundled Valkey.
+LEGACY_EPHEMERAL = (
+    "api.ephemeralExecution.enabled=true,api.serviceAccountName=jobs,"
+    "api.defaultRedis=false,api.properties.redisHostname=cache.example.test"
+)
 
 
 def render(*options, chart=CHART):
@@ -55,7 +59,7 @@ class ProviderMirrorTest(unittest.TestCase):
             old = yaml.safe_load(values.read_text())
             old["executor"]["properties"].pop("providerMirror")
             values.write_text(yaml.safe_dump(old))
-            options = ["--is-upgrade", "--set", EPHEMERAL]
+            options = ["--is-upgrade", "--set", LEGACY_EPHEMERAL]
             missing = objects(*options, chart=chart)
             disabled = objects(*options, "--set", "executor.properties.providerMirror.enabled=false")
             for rendered in [missing, disabled]:
@@ -64,6 +68,8 @@ class ProviderMirrorTest(unittest.TestCase):
                 self.assertNotIn("ExecutorEphemeralConfigMap", env(rendered, "api"))
             enabled = objects(*options, "--set", VERSIONS, "--set", ENABLE, chart=chart)
             self.assertEqual(maps(enabled), [CONFIG, MIRROR])
+            for config in ("terrakube-api-config", CONFIG):
+                self.assertEqual(enabled[config]["data"]["TerrakubeRedisHostname"], "cache.example.test")
             self.assertEqual(env(enabled, "api")["ExecutorEphemeralConfigMap"], CONFIG + "," + MIRROR)
             self.assertEqual(enabled[MIRROR]["data"], {
                 "TerrakubeProviderMirrorEnabled": "true", "TerrakubeProviderMirrorOnly": "false"
@@ -82,7 +88,7 @@ class ProviderMirrorTest(unittest.TestCase):
         })
 
     def test_disabled_leaves_operator_settings_alone(self):
-        resources = objects("--set", EPHEMERAL, "--set", "api.ephemeralExecution.configMapName=jobs",
+        resources = objects("--set", LEGACY_EPHEMERAL, "--set", "api.ephemeralExecution.configMapName=jobs",
                             "--set", "executor.configMaps={platform,external-mirror}",
                             "--set", "executor.properties.providerMirror.enabled=false")
         self.assertNotIn(MIRROR, resources)
@@ -90,7 +96,7 @@ class ProviderMirrorTest(unittest.TestCase):
         self.assertEqual(env(resources, "api")["ExecutorEphemeralConfigMap"], "jobs")
 
     def test_legacy_ephemeral_only_uses_existing_secret(self):
-        resources = objects("--set", VERSIONS, "--set", ENABLE, "--set", EPHEMERAL,
+        resources = objects("--set", VERSIONS, "--set", ENABLE, "--set", LEGACY_EPHEMERAL,
                             "--set", "executor.enabled=false,api.ephemeralExecution.secretName={platform-secret}")
         self.assertNotIn("terrakube-executor", resources)
         self.assertIn(CONFIG, resources)
@@ -116,7 +122,7 @@ class ProviderMirrorTest(unittest.TestCase):
                             pod(after, "executor")["metadata"]["annotations"][key])
 
     def test_ephemeral_only_uses_the_same_normalized_names_for_creation_and_injection(self):
-        options = ["--set", VERSIONS, "--set", ENABLE, "--set", EPHEMERAL,
+        options = ["--set", VERSIONS, "--set", ENABLE, "--set", LEGACY_EPHEMERAL,
                    "--set", "executor.enabled=false,api.ephemeralExecution.secretName={platform-secret}"]
         for names, expected in (("", CONFIG), ([], CONFIG), ([""], CONFIG), (["  ", ""], CONFIG),
                                 (" , ", CONFIG), ([" jobs ", "", "shared"], "jobs,shared"),
@@ -140,6 +146,33 @@ class ProviderMirrorTest(unittest.TestCase):
                 render(*options, "--set-string", setting + path)
             self.assertIn("providerMirror.registryUrl", failed.exception.stderr)
             self.assertIn("percent encoding", failed.exception.stderr)
+
+    def test_mirror_rejects_registry_and_executor_images_before_the_installation_fix(self):
+        for component in ("registry", "executor"):
+            for beta in range(1, 8):
+                version = f"2.35.0-beta.{beta}"
+                with self.subTest(component=component, version=version):
+                    with self.assertRaises(subprocess.CalledProcessError) as failed:
+                        render("--set", VERSIONS, "--set", ENABLE, "--set-string", f"{component}.version={version}")
+                    self.assertIn(f"providerMirror requires {component}.version", failed.exception.stderr)
+
+        # The persistent executor is off, but these jobs use the same image setting.
+        with self.assertRaises(subprocess.CalledProcessError) as failed:
+            render("-f", FIXTURES / "provider-mirror.yaml", "--set-string", "executor.version=v2.35.0-beta.7")
+        self.assertIn("providerMirror requires executor.version", failed.exception.stderr)
+
+    def test_mirror_image_check_does_not_restrict_other_installations(self):
+        for version in ("2.35.0", "2.35.0-beta.10", "custom-54919f9"):
+            with self.subTest(version=version):
+                self.assertIn(MIRROR, objects("--set", VERSIONS, "--set", ENABLE, "--set-string",
+                                              f"registry.version={version},executor.version={version}"))
+
+        beta = "registry.version=2.35.0-beta.7,executor.version=2.35.0-beta.7"
+        for mode in ("true", "false"):
+            with self.subTest(zero_secret=mode):
+                resources = objects("--set", VERSIONS, "--set-string", beta,
+                                    "--set", f"executor.zeroSecret.enabled={mode}")
+                self.assertNotIn(MIRROR, resources)
 
     def test_reject_incompatible_images_and_urls_without_credentials(self):
         for component in ("api", "registry", "executor"):
