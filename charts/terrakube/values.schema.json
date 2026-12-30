@@ -1639,6 +1639,12 @@
                 "required": ["auth"],
                 "properties": {
                     "auth": { "$ref": "#/definitions/bundledValkeyAuth" },
+                    "service": {
+                        "type": "object",
+                        "properties": {
+                            "port": { "type": "integer", "const": 6379 }
+                        }
+                    },
                     "replica": {
                         "type": "object",
                         "properties": {

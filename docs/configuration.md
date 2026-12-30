@@ -269,10 +269,14 @@ and the replica volumes like the full dataset. The replication stream carries
 all keys and the upstream chart writes the password into the replica configuration.
 Standalone mode omits this user and needs only the application password.
 
+Bundled Valkey listens on 6379 and its health probes use that port. Keep
+`valkey.service.port` at 6379. The optional read Service can expose a different
+`valkey.replica.service.port` and still target port 6379 on the pods.
+
 The default `valkeyNetworkPolicy` admits port 6379 only from this release's API,
 legacy persistent executor and Valkey pods. Its selectors match the dependency's
-`app.kubernetes.io/name` and `app.kubernetes.io/instance` labels, and its port follows
-`valkey.service.port`. Zero-secret executors do not receive Valkey access.
+`app.kubernetes.io/name` and `app.kubernetes.io/instance` labels.
+Zero-secret executors do not receive Valkey access.
 Add narrowly scoped rules under `valkeyNetworkPolicy.extraIngress` for other trusted
 clients or metrics collectors. Clusters need a NetworkPolicy-capable CNI for this
 isolation to take effect.

@@ -41,6 +41,7 @@ def password_env(deployment):
 class ValkeySecurityTest(unittest.TestCase):
     def test_fresh_install_uses_owned_random_secret_and_fixed_acl(self):
         resources = render()
+        self.assert_bundled_port(resources, "test-valkey")
         secret = resources[("Secret", "test-valkey-credentials")]
         password = secret["stringData"]["TerrakubeRedisPassword"]
         self.assertEqual(len(password), 64)
@@ -62,6 +63,7 @@ class ValkeySecurityTest(unittest.TestCase):
     def test_upgrade_preserves_only_info_after_category_denials(self):
         overlay = CHART.parents[1] / "examples/valkey-upgrade.yaml"
         resources = render("--values", str(overlay))
+        self.assert_bundled_port(resources, "test-valkey")
         init = resources[("ConfigMap", "test-valkey-init-scripts")]["data"]["init.sh"]
         self.assertIn(f'user default on #$PASSHASH {ACL}"', init)
         acl_line = next(line for line in init.splitlines() if "user default on #" in line)
@@ -91,14 +93,55 @@ class ValkeySecurityTest(unittest.TestCase):
                             if volume["name"] == "valkey-users-secret")
         self.assertEqual(users_secret["secret"]["secretName"], "test-valkey-credentials")
 
-    def test_consumers_follow_service_overrides(self):
-        resources = render("--set", "valkey.fullnameOverride=team-cache",
-                           "--set", "valkey.service.port=6380")
-        self.assertIn(("Secret", "team-cache-credentials"), resources)
+    def assert_bundled_port(self, resources, name, read_port=None):
+        init = resources[("ConfigMap", f"{name}-init-scripts")]["data"]["init.sh"]
+        self.assertIn('echo "port 6379"', init)
+        kind = "StatefulSet" if read_port is not None else "Deployment"
+        pod = resources[(kind, name)]["spec"]["template"]
+        server = pod["spec"]["containers"][0]
+        self.assertEqual(server["command"], ["valkey-server"])
+        self.assertEqual(server["args"], ["/data/conf/valkey.conf"])
+        self.assertIn({"name": "tcp", "containerPort": 6379, "protocol": "TCP"}, server["ports"])
+        for probe in ("startupProbe", "livenessProbe"):
+            self.assertEqual(server[probe]["exec"]["command"], ["sh", "-c", "valkey-cli ping"])
+
+        services = {name: 6379}
+        if read_port is not None:
+            self.assertIn('MASTER_PORT="6379"', init)
+            self.assertIn('echo "replicaof $MASTER_HOST $MASTER_PORT"', init)
+            services.update({f"{name}-headless": 6379, f"{name}-read": read_port})
+        for service, port in services.items():
+            target = resources[("Service", service)]["spec"]["ports"][0]
+            self.assertEqual((target["port"], target["targetPort"]), (port, "tcp"))
+        policy = resources[("NetworkPolicy", "test-valkey-access")]["spec"]
+        self.assertEqual(policy["podSelector"]["matchLabels"], pod["metadata"]["labels"])
+        self.assertTrue(all(rule["ports"] == [{"protocol": "TCP", "port": 6379}]
+                            for rule in policy["ingress"]))
         for consumer in ("api", "executor"):
             settings = resources[("ConfigMap", f"terrakube-{consumer}-config")]["data"]
-            self.assertEqual(settings["TerrakubeRedisHostname"], "team-cache")
-            self.assertEqual(settings["TerrakubeRedisPort"], "6380")
+            self.assertEqual(settings["TerrakubeRedisHostname"], name)
+            self.assertEqual(settings["TerrakubeRedisPort"], "6379")
+
+    def test_replicas_use_the_listener_port_with_a_separate_read_service(self):
+        for port, flags in ((6379, []), (6381, ["--set", "valkey.replica.service.port=6381"])):
+            with self.subTest(read_port=port):
+                resources = render("--set", "valkey.fullnameOverride=team-cache",
+                                   "--set", "valkey.replica.enabled=true,valkey.replica.persistence.size=1Gi",
+                                   *flags)
+                self.assertIn(("Secret", "team-cache-credentials"), resources)
+                self.assert_bundled_port(resources, "team-cache", read_port=port)
+
+    def test_bundled_service_cannot_change_the_valkey_listener(self):
+        for replica in ("false", "true"):
+            for flags in ([], ["--skip-schema-validation"]):
+                with self.subTest(replica=replica, flags=flags):
+                    result = helm(*flags, "--set", f"valkey.replica.enabled={replica}",
+                                  "--set", "valkey.replica.persistence.size=1Gi",
+                                  "--set", "valkey.service.port=6380", check=False)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("6379", result.stderr)
+                    self.assertIn("port", result.stderr)
+                    self.assertIn("valkey.service.port" if flags else "schema", result.stderr)
 
     def test_published_package_uses_correct_secret_in_both_workloads(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -167,8 +210,9 @@ class ValkeySecurityTest(unittest.TestCase):
     def test_network_policy_selects_dependency_labels_and_port(self):
         resources = render(
             "--set", "valkey.nameOverride=cache",
-            "--set", "valkey.service.port=6380",
+            "--set", "valkey.service.port=6379",
         )
+        self.assert_bundled_port(resources, "test-cache")
         policy = resources[("NetworkPolicy", "test-valkey-access")]["spec"]
         self.assertEqual(policy["podSelector"]["matchLabels"], {
             "app.kubernetes.io/name": "cache",
@@ -192,16 +236,6 @@ class ValkeySecurityTest(unittest.TestCase):
             "app.kubernetes.io/instance": "test",
         }, allowed)
         self.assertNotIn({}, allowed)
-        self.assertTrue(all(rule["ports"] == [{"protocol": "TCP", "port": 6380}]
-                            for rule in policy["ingress"]))
-
-        valkey = resources[("Deployment", "test-cache")]
-        container_port = valkey["spec"]["template"]["spec"]["containers"][0]["ports"][0]
-        self.assertEqual(container_port, {
-            "name": "tcp", "containerPort": 6380, "protocol": "TCP",
-        })
-        service = resources[("Service", "test-cache")]
-        self.assertEqual(service["spec"]["ports"][0]["targetPort"], "tcp")
 
     def test_releases_have_distinct_secrets_and_policy_selectors(self):
         alpha = render(release="alpha")
@@ -273,7 +307,14 @@ class ValkeySecurityTest(unittest.TestCase):
                           result.stderr)
 
     def test_external_redis_omits_bundled_controls(self):
-        resources = render("--set", "api.defaultRedis=false")
+        resources = render("--set", "api.defaultRedis=false,valkey.service.port=6380",
+                           "--set", "api.properties.redisHostname=cache.example.test",
+                           "--set-string", "api.properties.redisPort=6380")
+        for consumer in ("api", "executor"):
+            settings = resources[("ConfigMap", f"terrakube-{consumer}-config")]["data"]
+            self.assertEqual(settings["TerrakubeRedisHostname"], "cache.example.test")
+            self.assertEqual(settings["TerrakubeRedisPort"], "6380")
+        self.assertNotIn(("Service", "test-valkey"), resources)
         self.assertNotIn(("Secret", "test-valkey-credentials"), resources)
         self.assertNotIn(("NetworkPolicy", "test-valkey-access"), resources)
         self.assertNotIn("test-valkey-credentials",

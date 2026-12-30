@@ -11,7 +11,13 @@ Always run `helm repo update` and review the values you override against the [va
 
 ## Bundled Valkey migration
 
-Skip this section if staying on external Redis (`api.defaultRedis=false`).
+If staying on external Redis (`api.defaultRedis=false`), keep your configured
+`api.properties.redisPort` and skip this section.
+
+Bundled Valkey requires port 6379 for its listener and health probes. Remove
+any custom `valkey.service.port` or pass `--set valkey.service.port=6379`
+when reusing saved values.
+
 Drain running jobs and plan a short interruption while Valkey and its clients
 switch credentials.
 Legacy ephemeral jobs lack release labels. Disable ephemeral execution, enable

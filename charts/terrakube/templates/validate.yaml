@@ -1,5 +1,8 @@
 {{- $executor := .Values.executor -}}
 {{- if .Values.api.defaultRedis -}}
+{{- if ne (toJson (.Values.valkey.service).port) "6379" -}}
+{{- fail "Bundled Valkey requires valkey.service.port=6379 to match its listener and health probes" -}}
+{{- end -}}
 {{- if not (hasKey .Values.valkey.auth "createSecret") -}}
 {{- fail "When reusing old chart values, include examples/valkey-upgrade.yaml or reset to the new defaults" -}}
 {{- end -}}
