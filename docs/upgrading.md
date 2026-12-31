@@ -9,6 +9,38 @@ Always run `helm repo update` and review the values you override against the [va
 - Before enabling `executor.zeroSecret.enabled: true`, upgrade the API and registry to compatible images and drain legacy jobs.
 - When enabling `executor.zeroSecret.enabled: true` together with `api.ephemeralExecution.enabled: true`, the API Role requires `create` permission on Secrets in the release namespace (handled automatically by `templates/rbac-api.yaml`).
 
+MCP is disabled by default. Existing installations need no changes. To enable it, deploy an API image
+with MCP support and register the broker callback on your Dex client. Use `https://<api-host>/mcp-oauth/callback`
+or `https://<shared-host>/api/mcp-oauth/callback` for [single-domain deployments](ingress.md#single-domain-deployment-experimental).
+Create a dedicated Secret with a `McpSecret` key containing a base64 encoding of at least 32 random bytes.
+Set `api.mcp.existingSecret` to its name and `api.mcp.enabled` to `true`. Keep the key stable across restarts
+and replicas. Replacing it invalidates existing registrations and grants.
+
+When switching to `api.mcp.enabled=true`, remove `McpEnabled`, `McpSecret` and
+`McpMetadataUrls` from `api.env` in the same upgrade. Move any metadata URLs to
+`api.mcp.metadataUrls`. With `api.mcp.enabled=false`, the chart preserves manual entries.
+
+### Upgrading an MCP preview
+
+The API derives separate signing and grant encryption keys from the existing `McpSecret`. No additional Secret or chart value is required. Keep the current Secret when upgrading.
+
+1. **Disable MCP on the current API image.** Set `api.mcp.enabled=false`. This leaves manual settings intact. Check `api.env` and every ConfigMap and Secret listed in `api.configMaps` and `api.secrets` (`envFrom`). Remove `McpEnabled` or set it to `"false"` in every source that enables it. If you cannot change a shared source, set a single explicit override in `api.env` for the duration of the upgrade or rollback. Preserve any unrelated entries.
+
+   ```yaml
+   api:
+     mcp:
+       enabled: false
+     env:
+       - name: McpEnabled
+         value: "false"
+   ```
+
+2. **Restart and verify before migration.** Stop any external API replicas. Apply the settings without changing the image. If only an external ConfigMap or Secret changed, restart the Deployment with `kubectl rollout restart deployment/terrakube-api -n <namespace>` so the Pods reload their environment. Wait for `kubectl rollout status deployment/terrakube-api -n <namespace>` to succeed. Verify MCP is disabled on every replica before continuing.
+3. Upgrade the API with MCP still disabled. A one-time database change deletes pre-v2 MCP grants and registrations. Other Terrakube credentials are unaffected.
+4. Once every replica runs the new image, enable MCP again. When switching to chart-managed settings, remove the temporary override and all three manual MCP entries from `api.env` in the same upgrade. Clients must register again and sign in. For Codex, run `codex mcp logout terrakube` and then `codex mcp login terrakube`.
+
+**Before rollback**, repeat steps 1 and 2 and wait for the rollout to finish. Check the target revision's `api.env`, `api.configMaps` and `api.secrets` as well. If that revision would enable MCP, deploy the old image with the disabled settings instead of restoring that revision. Keep MCP disabled on the old preview build. A rollback cannot restore deleted grants. Re-enable MCP only after all replicas are back on the current version.
+
 ## API upgrade from 2.34.x to 2.35.0 or later
 
 Plan brief API downtime. Deploy this chart with the new API image in the same

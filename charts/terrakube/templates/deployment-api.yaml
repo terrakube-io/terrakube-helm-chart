@@ -67,6 +67,22 @@ spec:
           containerPort: {{ .Values.api.otel.metrics.port | default "9464" }}
         {{- end }}
         env:
+        {{- if (.Values.api.mcp).enabled }}
+        {{- range .Values.api.env }}
+        {{- if has .name (list "McpEnabled" "McpSecret" "McpMetadataUrls") }}
+        {{- fail (printf "Remove %s from api.env when api.mcp.enabled=true" .name) }}
+        {{- end }}
+        {{- end }}
+        - name: McpEnabled
+          value: "true"
+        - name: McpSecret
+          valueFrom:
+            secretKeyRef:
+              name: {{ required "api.mcp.existingSecret is required when MCP is enabled" .Values.api.mcp.existingSecret | quote }}
+              key: McpSecret
+        - name: McpMetadataUrls
+          value: {{ .Values.api.mcp.metadataUrls | default "" | quote }}
+        {{- end }}
         {{- if .Values.api.ephemeralExecution.enabled }}
         - name: ExecutorEphemeralNamespace
           value: {{ .Release.Namespace }}
