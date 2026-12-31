@@ -5,6 +5,7 @@
         "api": {
             "type": "object",
             "properties": {
+                "pullEnabled": {"type": "boolean"},
                 "deploymentStrategy": {
                     "type": "string",
                     "enum": ["auto", "Recreate", "RollingUpdate"]
@@ -574,6 +575,20 @@
         "executor": {
             "type": "object",
             "properties": {
+                "dispatchMode": {"type":"string","enum":["PUSH","PULL"]},
+                "pull": {
+                    "type":"object",
+                    "properties": {
+                        "resources": {"type":"object"},
+                        "registration": {
+                            "type":"object",
+                            "properties":{
+                                "existingSecret":{"type":"string"},
+                                "key":{"type":"string","minLength":1}
+                            }
+                        }
+                    }
+                },
                 "zeroSecret": {
                     "type": "object",
                     "properties": {

@@ -225,6 +225,8 @@ valkey:
 
 # -- API properties
 api:
+  # -- Enable authenticated pull dispatch on a zero-secret control plane.
+  pullEnabled: false
   # -- Use an existing Secret instead of the one the chart creates
   existingSecret: false
   # -- Enable API component deployment
@@ -458,6 +460,16 @@ api:
 
 # -- Executor properties
 executor:
+  # -- PUSH receives API submissions. PULL polls the remote API from an executor-only release.
+  dispatchMode: PUSH
+  pull:
+    # -- Resource requests and limits shared by pull registration and supervisor. Defaults to executor.resources.
+    resources: {}
+    registration:
+      # -- Existing Secret in this namespace with the Agent enrollment credential.
+      existingSecret: ""
+      # -- Enrollment key within the Secret. Mounted only by the registration init container.
+      key: token
   # Zero-Secret Executor mode (opt-in): removes InternalSecret, Redis, and Cloud Storage credentials from executor pods
   zeroSecret:
     # -- Enable opt-in zero-secret bootstrap authentication mode for persistent and ephemeral executors

@@ -1,4 +1,5 @@
 {{- if .Values.executor.enabled -}}
+{{- $pull := eq .Values.executor.dispatchMode "PULL" -}}
 {{- $zeroSecret := (.Values.executor.zeroSecret).enabled | default false -}}
 {{- $useEmptyDirSecret := and .Values.executor.emptyDirSecret (not $zeroSecret) -}}
 apiVersion: apps/v1
@@ -36,8 +37,14 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- if or $useEmptyDirSecret .Values.executor.initContainers }}
+      {{- if $pull }}
+      automountServiceAccountToken: false
+      {{- end }}
+      {{- if or $pull $useEmptyDirSecret .Values.executor.initContainers }}
       initContainers:
+      {{- if $pull }}
+      {{- include "terrakube.pullClient" (dict "root" . "role" "register") | nindent 6 }}
+      {{- end }}
       {{- if $useEmptyDirSecret }}
       {{- $sidecar := and (eq (.Values.executor.initRestartPolicy | default "") "Always") (semverCompare ">=1.29-0" .Capabilities.KubeVersion.Version) }}
       {{- $startupTimeout := mul (.Values.executor.startupProbe.failureThreshold | default 30 | int) (.Values.executor.startupProbe.periodSeconds | default 5 | int) }}
@@ -169,6 +176,9 @@ spec:
       {{- end }}
       {{- end }}
       containers:
+      {{- if $pull }}
+      {{- include "terrakube.pullClient" (dict "root" . "role" "supervisor") | nindent 6 }}
+      {{- end }}
       - name: terrakube-executor
         image: {{ .Values.executor.image }}:{{ default .Chart.AppVersion .Values.executor.version }}
         {{- if .Values.executor.resources }}
@@ -194,6 +204,10 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
         volumeMounts:
+        {{- if $pull }}
+        - name: pull-work
+          mountPath: /run/terrakube-work
+        {{- end }}
         {{- if $useEmptyDirSecret }}
         - name: writable-executor-secrets
           mountPath: /etc/terrakube/secrets
@@ -255,6 +269,22 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       volumes:
+      {{- if $pull }}
+      - name: pull-enroll
+        secret:
+          secretName: {{ .Values.executor.pull.registration.existingSecret | quote }}
+          items:
+            - key: {{ .Values.executor.pull.registration.key | quote }}
+              path: token
+      - name: pull-id
+        emptyDir:
+          medium: Memory
+          sizeLimit: 1Mi
+      - name: pull-work
+        emptyDir:
+          medium: Memory
+          sizeLimit: 32Mi
+      {{- end }}
       {{- if $useEmptyDirSecret }}
       - name: raw-secret
         projected:

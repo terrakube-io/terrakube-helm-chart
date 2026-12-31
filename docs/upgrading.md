@@ -4,6 +4,7 @@ Always run `helm repo update` and review the values you override against the [va
 
 ## Unreleased
 
+- [Outbound executors](pull-executors.md) are opt-in. Keep `executor.dispatchMode: PUSH` and `api.pullEnabled: false` until the central API, UI and executor images support pull. Enable zero-secret and per-target FIFO before enabling pull. Drain all runners and reconcile held workspaces before disabling the feature or downgrading.
 - Zero-secret executor mode is opt-in and disabled by default (`executor.zeroSecret.enabled: false`), so existing installs upgrade unchanged.
 - Before enabling `executor.zeroSecret.enabled: true`, upgrade the API and registry to compatible images and drain legacy jobs.
 - When enabling `executor.zeroSecret.enabled: true` together with `api.ephemeralExecution.enabled: true`, the API Role requires `create` permission on Secrets in the release namespace (handled automatically by `templates/rbac-api.yaml`).
