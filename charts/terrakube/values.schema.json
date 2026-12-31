@@ -1532,6 +1532,9 @@
                 "containerSecurityContext": {
                     "type": "object"
                 },
+                "enableGravatar": {
+                    "type": "boolean"
+                },
                 "enabled": {
                     "type": "boolean"
                 },
