@@ -1,0 +1,23 @@
+# Use with --reuse-values or saved chart defaults from 4.7.x.
+# The empty password clears the old inline value. Helm generates a new Secret
+# on upgrade, or set createSecret to false and name an existing Secret.
+# In replica mode an existing Secret must also contain the dedicated replication key.
+# For first enablement from external Redis, see docs/upgrading.md.
+valkey:
+  replica:
+    replicationUser: "replica"
+  auth:
+    enabled: true
+    createSecret: true
+    usersExistingSecret: "@release"
+    aclConfig: ""
+    aclUsers:
+      default:
+        password: ""
+        passwordKey: TerrakubeRedisPassword
+        permissions: "~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous +info"
+      replica:
+        passwordKey: "TerrakubeValkeyReplicationPassword"
+        permissions: "-@all +psync +replconf +ping"
+valkeyNetworkPolicy:
+  enabled: true

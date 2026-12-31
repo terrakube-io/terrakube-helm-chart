@@ -1594,28 +1594,7 @@
             "type": "object",
             "properties": {
                 "auth": {
-                    "type": "object",
-                    "properties": {
-                        "aclUsers": {
-                            "type": "object",
-                            "properties": {
-                                "default": {
-                                    "type": "object",
-                                    "properties": {
-                                        "password": {
-                                            "type": "string"
-                                        },
-                                        "permissions": {
-                                            "type": "string"
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                        "enabled": {
-                            "type": "boolean"
-                        }
-                    }
+                    "type": "object"
                 },
                 "image": {
                     "type": "object",
@@ -1629,6 +1608,125 @@
                     }
                 }
             }
+        },
+        "valkeyNetworkPolicy": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "extraIngress": {
+                    "type": "array",
+                    "items": {
+                        "type": "object"
+                    }
+                }
+            }
+        }
+    },
+    "if": {
+        "properties": {
+            "api": {
+                "properties": {
+                    "defaultRedis": { "const": true }
+                }
+            }
+        }
+    },
+    "then": {
+        "properties": {
+            "valkey": {
+                "required": ["auth"],
+                "properties": {
+                    "auth": { "$ref": "#/definitions/bundledValkeyAuth" },
+                    "service": {
+                        "type": "object",
+                        "properties": {
+                            "port": { "type": "integer", "const": 6379 }
+                        }
+                    },
+                    "replica": {
+                        "type": "object",
+                        "properties": {
+                            "enabled": { "type": "boolean" },
+                            "replicationUser": { "type": "string", "const": "replica" }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "bundledValkeyAuth": {
+            "type": "object",
+            "properties": {
+                "aclConfig": {
+                    "type": "string",
+                    "maxLength": 0
+                },
+                "aclUsers": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "maxProperties": 2,
+                    "required": [
+                        "default"
+                    ],
+                    "properties": {
+                        "default": {
+                            "type": "object",
+                            "required": [
+                                "passwordKey",
+                                "permissions"
+                            ],
+                            "properties": {
+                                "password": {
+                                    "type": "string",
+                                    "maxLength": 0
+                                },
+                                "passwordKey": {
+                                    "type": "string",
+                                    "const": "TerrakubeRedisPassword"
+                                },
+                                "permissions": {
+                                    "type": "string",
+                                    "const": "~* &* +@read +@write +@connection +@transaction +@scripting +@pubsub -@admin -@dangerous +info"
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "replica": {
+                            "type": "object",
+                            "required": ["permissions", "passwordKey"],
+                            "properties": {
+                                "permissions": { "type": "string", "const": "-@all +psync +replconf +ping" },
+                                "passwordKey": { "type": "string", "const": "TerrakubeValkeyReplicationPassword" }
+                            },
+                            "additionalProperties": false
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "initializeOnUpgrade": {
+                    "type": "boolean"
+                },
+                "createSecret": {
+                    "type": "boolean"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "usersExistingSecret": {
+                    "type": "string",
+                    "maxLength": 253,
+                    "pattern": "^(@release|[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)$"
+                }
+            },
+            "required": [
+                "enabled",
+                "createSecret",
+                "usersExistingSecret",
+                "aclUsers"
+            ]
         }
     }
 }

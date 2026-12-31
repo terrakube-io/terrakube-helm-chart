@@ -1,4 +1,45 @@
 {{- $executor := .Values.executor -}}
+{{- if .Values.api.defaultRedis -}}
+{{- if ne (toJson (.Values.valkey.service).port) "6379" -}}
+{{- fail "Bundled Valkey requires valkey.service.port=6379 to match its listener and health probes" -}}
+{{- end -}}
+{{- if not (hasKey .Values.valkey.auth "createSecret") -}}
+{{- fail "When reusing old chart values, include examples/valkey-upgrade.yaml or reset to the new defaults" -}}
+{{- end -}}
+{{- if or (empty .Values.valkey.auth.usersExistingSecret) (and (not .Values.valkey.auth.createSecret) (eq .Values.valkey.auth.usersExistingSecret "@release")) -}}
+{{- fail "Set valkey.auth.usersExistingSecret to an existing Secret name or enable valkey.auth.createSecret and use @release" -}}
+{{- end -}}
+{{- if not .Values.valkey.auth.enabled -}}
+{{- fail "valkey.auth.enabled must remain true when api.defaultRedis is enabled" -}}
+{{- end -}}
+{{- if .Values.valkey.auth.aclConfig -}}
+{{- fail "valkey.auth.aclConfig is not supported for the bundled Valkey deployment" -}}
+{{- end -}}
+{{- $users := .Values.valkey.auth.aclUsers -}}
+{{- if or (not (hasKey $users "default")) (not (empty (omit $users "default" "replica"))) -}}
+{{- fail "Bundled Valkey only supports the default application user and the dedicated replica user" -}}
+{{- end -}}
+{{- if or (.Values.valkey.replica).enabled (hasKey $users "replica") -}}
+{{- $replica := get $users "replica" | default dict -}}
+{{- if or (ne (.Values.valkey.replica).replicationUser "replica") (hasKey $replica "password") (ne ($replica.passwordKey | default "") "TerrakubeValkeyReplicationPassword") (ne ($replica.permissions | default "") "-@all +psync +replconf +ping") -}}
+{{- fail "Replica mode requires the fixed replica user and dedicated TerrakubeValkeyReplicationPassword key" -}}
+{{- end -}}
+{{- end -}}
+{{- $defaultUser := index .Values.valkey.auth.aclUsers "default" | default dict -}}
+{{- if $defaultUser.password -}}
+{{- fail "Inline bundled Valkey passwords are not supported; use valkey.auth.usersExistingSecret" -}}
+{{- end -}}
+{{- if ne ($defaultUser.passwordKey | default "") "TerrakubeRedisPassword" -}}
+{{- fail "valkey.auth.aclUsers.default.passwordKey must be TerrakubeRedisPassword" -}}
+{{- end -}}
+{{- $permissions := $defaultUser.permissions | default "" -}}
+{{- if ne $permissions (include "terrakube.valkeyPermissions" .) -}}
+{{- fail "Bundled Valkey ACL permissions must match the fixed Terrakube allowlist including the INFO health check" -}}
+{{- end -}}
+{{- if and .Values.api.ephemeralExecution.enabled (not ($executor.zeroSecret).enabled) -}}
+{{- fail "Legacy ephemeral execution cannot use bundled Valkey because its pods lack release-specific labels; enable zero-secret mode or use external Redis" -}}
+{{- end -}}
+{{- end -}}
 {{- if ($executor.zeroSecret).enabled -}}
 {{- range $component := list "api" "executor" "registry" -}}
 {{- $settings := index $.Values $component -}}

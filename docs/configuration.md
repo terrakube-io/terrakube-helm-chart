@@ -231,6 +231,92 @@ api:
     readOnly: true
 ```
 
+## Bundled Valkey credentials and network access
+
+The default `valkey.auth.usersExistingSecret: "@release"` derives the Secret name
+from the Valkey service name, for example `my-release-valkey-credentials`. The
+chart generates a 64-character password and retrieves it with `lookup` on
+upgrades. An install fails if that Secret already exists. The API and persistent
+legacy executor read only the `TerrakubeRedisPassword` key. Use a dedicated
+Secret because Valkey mounts the entire Secret.
+
+To manage the credential externally, create the Secret before installation and
+disable chart ownership.
+
+```yaml
+valkey:
+  auth:
+    createSecret: false
+    usersExistingSecret: my-valkey-credentials
+    aclUsers:
+      default:
+        passwordKey: TerrakubeRedisPassword
+```
+
+Use a non-empty `TerrakubeRedisPassword` value without a trailing newline.
+An init container checks the credential against the generated ACL before the
+server starts. If that check fails, correct the Secret and recreate the pod.
+Use managed credentials for offline rendering and GitOps. Upgrades using
+generated credentials require live access to the existing Secret.
+
+To run replicas, set `valkey.replica.enabled=true` and choose a
+`valkey.replica.persistence.size` for each pod. The chart adds a separate
+`replica` identity and generates a second password. For a managed Secret, add a distinct
+`TerrakubeValkeyReplicationPassword` key before enabling replicas. Use a long
+random value with only letters, digits or `._+=/-` and no trailing newline.
+The replica user can run only `PING`, `REPLCONF` and `PSYNC`. Protect this key
+and the replica volumes like the full dataset. The replication stream carries
+all keys and the upstream chart writes the password into the replica configuration.
+Standalone mode omits this user and needs only the application password.
+
+Bundled Valkey listens on 6379 and its health probes use that port. Keep
+`valkey.service.port` at 6379. The optional read Service can expose a different
+`valkey.replica.service.port` and still target port 6379 on the pods.
+
+The default `valkeyNetworkPolicy` admits port 6379 only from this release's API,
+legacy persistent executor and Valkey pods. Its selectors match the dependency's
+`app.kubernetes.io/name` and `app.kubernetes.io/instance` labels.
+Zero-secret executors do not receive Valkey access.
+Add narrowly scoped rules under `valkeyNetworkPolicy.extraIngress` for other trusted
+clients or metrics collectors. Clusters need a NetworkPolicy-capable CNI for this
+isolation to take effect.
+
+Legacy ephemeral jobs do not expose stable, release-specific pod labels. The chart
+therefore rejects `api.ephemeralExecution.enabled=true` with bundled Valkey unless
+zero-secret mode is enabled. Before upgrading, either migrate compatible API, registry
+and executor images to zero-secret mode, disable ephemeral execution, or use external
+Redis protected by an independently managed policy. The chart never falls back to
+namespace-wide Valkey ingress.
+
+The application ACL removes administrative and dangerous commands, then allows
+only `INFO` from those groups. The API and executor use it for Spring Boot's
+Redis health check. Authenticated clients can read server statistics and
+version information. The chart rejects inline passwords, extra ACL users,
+`aclConfig`, reordered rules and additional grants.
+
+### Rotate an externally managed Valkey Secret
+
+1. Pause GitOps, autoscaling and new submissions. Drain jobs and record the
+   API, registry and persistent executor replica counts. Give the replacement
+   Secret a new name. Include the application key and, when using replicas,
+   the separate replication key.
+   Keep the previous Secret and values through the rollback window.
+2. Follow the [staged upgrade](upgrading.md#bundled-valkey-migration). Set
+   `valkey.auth.createSecret=false` and `valkey.auth.usersExistingSecret` to
+   the new name. Hold the three workloads at zero replicas while Valkey
+   switches credentials. Helm's `--wait` cannot order startup.
+3. Wait for the old primary to exit. Check that the replacement is the only
+   ready backend for the primary Service. Verify an authenticated `PING` and
+   `INFO` with the new application credential and check that each replica
+   reports `master_link_status:up`. Restore the recorded counts explicitly
+   with the new Secret still selected. Verify Redis health before resuming
+   traffic, jobs and automation.
+
+For a credential-only rollback, repeat the same steps with the previous
+Secret. If the 2.35 API has started, keep the old API stopped until
+you have reconciled writes and restored the matching pre-upgrade database,
+object storage and configuration. A chart rollback alone cannot undo migrations.
+
 ## Zero-secret executor
 
 Legacy authentication is the default. Upgrade the API and registry before switching workers. Drain old jobs, then set `executor.zeroSecret.enabled=true` with matching 2.35.0 or later images once available. For custom tags, verify bootstrap support in all three builds before enabling it. Persistent workers omit the legacy Secret even with `emptyDirSecret` enabled. External executor ConfigMaps must supply the same mode settings as the generated one. Remove credential overrides first.
