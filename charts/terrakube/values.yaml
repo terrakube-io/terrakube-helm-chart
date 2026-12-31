@@ -647,7 +647,8 @@ registry:
 ui:
   # -- Enable UI component deployment
   enabled: true
-  # -- Enable external Gravatar avatar lookups in the UI (set to false for air-gapped or sovereign deployments)
+  # -- Enable external Gravatar avatar lookups in the UI (set to false for air-gapped or sovereign deployments).
+  # When `ui.existingSecret` is `true`, the chart skips creating `terrakube-ui-secrets`, so you must add `REACT_APP_ENABLE_GRAVATAR: "false"` to `window._env_` in your own Secret's `env-config.js`.
   enableGravatar: true
   # -- Use an existing Secret instead of the one the chart creates
   existingSecret: false
