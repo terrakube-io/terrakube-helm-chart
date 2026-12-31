@@ -155,7 +155,7 @@ Added 2 additional CA certificate(s) to system truststore
 
 Upgrade the API, registry and executor together to 2.35.0 or later before enabling the mirror. If the chart still defaults to 2.34.x, pin the component versions as described in the [upgrade guide](upgrading.md). Upload the providers you need or configure pull-through caching on the registry. See the [registry mirror guide](https://github.com/terrakube-io/terrakube/blob/main/docs/ops/registry-provider-mirror.md).
 
-The registry and executor images through `2.35.0-beta.7` lack the [mirror installation fixes](https://github.com/terrakube-io/terrakube/pull/4315). Use a build containing those fixes for pre-release testing. The chart checks the executor image even when only ephemeral workers are enabled.
+The registry and executor images through `2.35.0-beta.7` lack the [mirror installation fixes](https://github.com/terrakube-io/terrakube/pull/4315). This includes the `-alpaquita` variants and any locally retained `-arm` tags. Use a build containing those fixes for pre-release testing. The chart checks the executor image even when only ephemeral workers are enabled.
 
 The executor writes a `provider_installation` block for the run's organization into its CLI configuration. Terraform and OpenTofu use the same registry credentials as private modules.
 

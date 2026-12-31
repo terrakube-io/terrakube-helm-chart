@@ -9,7 +9,7 @@
 {{- fail (printf "%s requires %s.version 2.35.0 or later or a compatible custom build (got %s)" $feature $component $version) -}}
 {{- end -}}
 {{- /* Both components need the installation fixes from terrakube-io/terrakube#4315. */ -}}
-{{- if and ($mirror).enabled (or (eq $component "executor") (and (eq $component "registry") $settings.enabled)) (regexMatch "^v?2[.]35[.]0-beta[.][1-7]$" $version) -}}
+{{- if and ($mirror).enabled (or (eq $component "executor") (and (eq $component "registry") $settings.enabled)) (regexMatch "^v?2[.]35[.]0-beta[.][1-7](-(alpaquita|arm))?$" $version) -}}
 {{- fail (printf "executor.properties.providerMirror requires %s.version 2.35.0 or a compatible build with the mirror installation fixes (got %s)" $component $version) -}}
 {{- end -}}
 {{- end -}}

@@ -148,21 +148,25 @@ class ProviderMirrorTest(unittest.TestCase):
             self.assertIn("percent encoding", failed.exception.stderr)
 
     def test_mirror_rejects_registry_and_executor_images_before_the_installation_fix(self):
+        versions = [f"2.35.0-beta.{beta}" for beta in range(1, 8)]
+        versions.extend(["2.35.0-beta.7-alpaquita", "2.35.0-beta.7-arm"])
         for component in ("registry", "executor"):
-            for beta in range(1, 8):
-                version = f"2.35.0-beta.{beta}"
+            for version in versions:
                 with self.subTest(component=component, version=version):
                     with self.assertRaises(subprocess.CalledProcessError) as failed:
                         render("--set", VERSIONS, "--set", ENABLE, "--set-string", f"{component}.version={version}")
                     self.assertIn(f"providerMirror requires {component}.version", failed.exception.stderr)
 
         # The persistent executor is off, but these jobs use the same image setting.
-        with self.assertRaises(subprocess.CalledProcessError) as failed:
-            render("-f", FIXTURES / "provider-mirror.yaml", "--set-string", "executor.version=v2.35.0-beta.7")
-        self.assertIn("providerMirror requires executor.version", failed.exception.stderr)
+        for version in ("v2.35.0-beta.7", "2.35.0-beta.7-alpaquita"):
+            with self.subTest(ephemeral=version):
+                with self.assertRaises(subprocess.CalledProcessError) as failed:
+                    render("-f", FIXTURES / "provider-mirror.yaml", "--set-string", f"executor.version={version}")
+                self.assertIn("providerMirror requires executor.version", failed.exception.stderr)
 
     def test_mirror_image_check_does_not_restrict_other_installations(self):
-        for version in ("2.35.0", "2.35.0-beta.10", "custom-54919f9"):
+        for version in ("2.35.0", "2.35.0-alpaquita", "2.35.0-beta.10",
+                        "2.35.0-beta.10-alpaquita", "custom-54919f9"):
             with self.subTest(version=version):
                 self.assertIn(MIRROR, objects("--set", VERSIONS, "--set", ENABLE, "--set-string",
                                               f"registry.version={version},executor.version={version}"))
