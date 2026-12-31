@@ -42,22 +42,41 @@ Check these settings under `api.ephemeralExecution`.
    versions and checksums, Liquibase history and an inventory of Quartz
    jobs and triggers with the backup. Test the restore. Securely retain
    the old chart, values, images, configuration and keys.
-2. Upgrade the chart and API together. Pin compatible `api.version`,
+2. Prepare the target chart and values. Record the desired replica counts
+   for the API, registry and persistent executor. Pin compatible `api.version`,
    `registry.version`, `executor.version` and `ui.version`. Verify the rendered
    images and confirm the API strategy is `Recreate`. The default
    `api.deploymentStrategy=auto` selects it for 2.35 and later versions,
    including prereleases, and for unrecognized tags. For custom builds
    tagged as older versions, set `api.deploymentStrategy=Recreate`.
    Use one API Deployment per database. Confirm every old API pod,
-   including external replicas, has exited before 2.35 starts.
-3. Keep `executor.zeroSecret.enabled=false` during migration. Check readiness,
-   Liquibase and the API log for `Completed migration to clustered VCS OAuth recovery`.
+   including external replicas, has exited before 2.35 starts. Keep
+   `executor.zeroSecret.enabled=false` during migration. If the bundled
+   Valkey policy requires zero-secret workers, temporarily set
+   `api.ephemeralExecution.enabled=false` and keep submissions paused.
+   Re-enable ephemeral execution after the separate zero-secret rollout.
+3. **Stage the upgrade if replacing bundled Valkey.** If keeping external
+   Redis (`api.defaultRedis=false`), retain its host and port and skip this
+   step. Apply the target chart and values with
+   `--set-string api.replicaCount=0,registry.replicaCount=0,executor.replicaCount=0`.
+   Leave the components' `enabled` settings unchanged. Helm's `--wait` cannot
+   order startup. Wait for the old Valkey pod to exit. Check the EndpointSlices
+   of the primary Service named by `TerrakubeRedisHostname` in the API ConfigMap.
+   The replacement pod must be its only ready backend. Confirm an authenticated
+   `PING` and `INFO` with the application credential before starting clients.
+4. Start the API with the prepared chart and values. If you staged the
+   upgrade, use the same settings, clear any one-time initialization flags
+   and explicitly restore all three recorded counts with `--set-string`.
+   Otherwise `--reuse-values` retains the zeros.
+   Check readiness, Liquibase and the API log for
+   `Completed migration to clustered VCS OAuth recovery`.
    If the scan stalls, check Redis and PostgreSQL. Verify OAuth renewal,
    callback URLs and automatic discovery of a new test module tag.
-4. Test login with an authorized and a restricted user. Verify the expected
+5. Test login with an authorized and a restricted user. Verify the expected
    access and denials. In a disposable workspace, test state reads, locking,
    a saved plan, approval and apply. Verify running images on each
-   component, a fresh ephemeral Job and each pool in use. Compare
+   component and each pool in use. For ephemeral workers, check a fresh
+   Job after re-enabling them, before returning that pool to service. Compare
    workspace IDs and assignments. Require a clean provider plan
    before changing the default project. Resume traffic and automation only
    after checks pass.
@@ -70,11 +89,12 @@ in the release namespace.
 
 #### Recover 2.34.x
 
-A Helm rollback alone is unsafe. Our 2.34.4 upgrade test recorded 44 additional
-Liquibase changesets. Setting `IO_TERRAKUBE_VCS_RECOVERY_ENABLED=false`
-only removes the shared OAuth job.
-Quartz retained `WorkspaceDriftEvaluationJob` and `RepoWebhookOrphanSweepJob`.
-The 2.34.4 API cannot load either class. Do not delete Quartz rows by hand.
+The API can apply Liquibase changesets and register Quartz jobs before it
+becomes ready. A Helm rollback cannot undo those writes. Do not retry with
+2.34.x against that database. Setting `IO_TERRAKUBE_VCS_RECOVERY_ENABLED=false`
+only removes the shared OAuth job. The old API cannot load
+`WorkspaceDriftEvaluationJob` or `RepoWebhookOrphanSweepJob`.
+Do not delete Quartz rows by hand.
 
 1. Pause GitOps, autoscaling, scheduled runs and new submissions. Drain
    jobs and workers, then stop every API replica and other writers. Take
