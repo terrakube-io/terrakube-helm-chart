@@ -4,6 +4,9 @@ Check that the pods are running:
 
   kubectl -n {{ .Release.Namespace }} get pods
 
+{{- if eq .Values.executor.dispatchMode "PULL" }}
+This release only runs pull executors. Check the runner list in the central Agent settings.
+{{- else }}
 URLs (from ingress.* values):
 {{- if include "terrakube.singleDomain" . }}
 {{- $publicUrl := include "terrakube.publicUrl" . }}
@@ -47,3 +50,4 @@ WARNINGS
 {{- end }}
 
 Documentation: https://github.com/terrakube-io/terrakube-helm-chart/tree/main/docs
+{{- end }}

@@ -1,0 +1,41 @@
+executor:
+  version: "pull-candidate" # Replace with a pull-capable image tag.
+  dispatchMode: PULL
+  pull:
+    registration:
+      existingSecret: enrollment
+  enabled: true
+  replicaCount: "3"
+  apiServiceUrl: https://api.example.org
+  emptyDirSecret: true
+  zeroSecret:
+    enabled: true
+security:
+  useOpenLDAP: false
+dex:
+  enabled: false
+storage:
+  defaultStorage: false
+api:
+  enabled: false
+  defaultRedis: false
+  defaultDatabase: false
+registry:
+  enabled: false
+ui:
+  enabled: false
+ingress:
+  useTls: true
+  includeTlsHosts: false
+  api:
+    enabled: false
+    domain: api.example.org
+  registry:
+    enabled: false
+    domain: registry.example.org
+  ui:
+    enabled: false
+  dex:
+    enabled: false
+  executor:
+    enabled: false

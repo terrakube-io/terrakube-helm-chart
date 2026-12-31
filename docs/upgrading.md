@@ -4,6 +4,7 @@ Always run `helm repo update` and review the values you override against the [va
 
 ## Unreleased
 
+- [Outbound executors](pull-executors.md) are opt-in. Keep `executor.dispatchMode: PUSH` and `api.pullEnabled: false` until the central API, UI and executor images support pull. Enable zero-secret and per-target FIFO before enabling pull. Drain all runners and reconcile held workspaces before disabling the feature or downgrading.
 - Zero-secret executor mode is opt-in and disabled by default (`executor.zeroSecret.enabled: false`), so existing installs upgrade unchanged.
 - Before enabling `executor.zeroSecret.enabled: true`, upgrade the API and registry to compatible images and drain legacy jobs.
 - When enabling `executor.zeroSecret.enabled: true` together with `api.ephemeralExecution.enabled: true`, the API Role requires `create` permission on Secrets in the release namespace (handled automatically by `templates/rbac-api.yaml`).
@@ -23,11 +24,12 @@ When switching to `api.mcp.enabled=true`, remove `McpEnabled`, `McpSecret` and
 
 The API derives separate signing and grant encryption keys from the existing `McpSecret`. No additional Secret or chart value is required. Keep the current Secret when upgrading.
 
-1. Set `api.mcp.enabled=false` on the old deployment and wait for all API replicas to finish rolling out. This stops old grant writers.
-2. Upgrade the API with MCP still disabled. A one-time database change deletes pre-v2 MCP grants and registrations. Other Terrakube credentials are unaffected.
-3. Once every replica runs the new image, enable MCP again. Clients must register again and sign in. For Codex, run `codex mcp logout terrakube` and then `codex mcp login terrakube`.
+1. Disable MCP on the **current API image**. Set `api.mcp.enabled=false`. If you enabled MCP manually through `api.env`, remove the `McpEnabled` entry or set its value to `"false"`. The chart preserves manual entries when its MCP option is off.
+2. Apply those values before changing the image. Run `kubectl rollout status deployment/terrakube-api -n <namespace>` and verify that all API replicas have stopped writing MCP grants. Stop any external API replicas that still have MCP enabled.
+3. Upgrade the API with MCP still disabled. A one-time database change deletes pre-v2 MCP grants and registrations. Other Terrakube credentials are unaffected.
+4. Once every replica runs the new image, enable MCP again. When switching to chart-managed settings, remove all three manual MCP entries as described above. Clients must register again and sign in. For Codex, run `codex mcp logout terrakube` and then `codex mcp login terrakube`.
 
-Before rollback, disable MCP and wait for the rollout. Keep it disabled on the old preview build. A rollback cannot restore deleted grants. Re-enable MCP only after all replicas are back on the current version.
+**Before rollback**, repeat steps 1 and 2 and wait for the rollout to finish before changing the image. Choose a revision with MCP disabled in both the chart settings and any manual environment entries. Keep it disabled on the old preview build. A rollback cannot restore deleted grants. Re-enable MCP only after all replicas are back on the current version.
 
 ## API upgrade from 2.34.x to 2.35.0 or later
 

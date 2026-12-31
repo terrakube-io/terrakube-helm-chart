@@ -25,3 +25,26 @@
 {{- end -}}
 {{- end -}}
 {{- end -}}
+
+{{- if and .Values.api.pullEnabled (not (.Values.executor.zeroSecret).enabled) }}
+{{- fail "api.pullEnabled requires executor.zeroSecret.enabled" }}
+{{- end }}
+{{- if eq .Values.executor.dispatchMode "PULL" }}
+{{- if or .Values.api.enabled (not .Values.executor.enabled) (not (.Values.executor.zeroSecret).enabled) }}
+{{- fail "PULL requires an executor-only installation with zeroSecret enabled" }}
+{{- end }}
+{{- if or .Values.ingress.executor.enabled (not (hasPrefix "https://" .Values.executor.apiServiceUrl)) }}
+{{- fail "PULL requires HTTPS apiServiceUrl and no executor ingress" }}
+{{- end }}
+{{- if not .Values.executor.pull.registration.existingSecret }}
+{{- fail "PULL requires an existing registration Secret" }}
+{{- end }}
+{{- end }}
+{{- if eq .Values.executor.dispatchMode "PULL" }}
+{{- if or .Values.registry.enabled .Values.ui.enabled .Values.dex.enabled .Values.security.useOpenLDAP .Values.storage.defaultStorage .Values.api.defaultDatabase .Values.api.defaultRedis }}
+{{- fail "Disable all bundled services in the remote pull executor release" }}
+{{- end }}
+{{- if or (not .Values.executor.pull.registration.key) (regexMatch "[?#@]" .Values.executor.apiServiceUrl) }}
+{{- fail "Use a non-empty registration key and an HTTPS service URL without credentials, query or fragment" }}
+{{- end }}
+{{- end }}
