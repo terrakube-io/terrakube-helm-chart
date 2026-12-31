@@ -18,8 +18,8 @@ Bundled Valkey requires port 6379 for its listener and health probes. Remove
 any custom `valkey.service.port` or pass `--set valkey.service.port=6379`
 when reusing saved values.
 
-Drain running jobs and plan a short interruption while Valkey and its clients
-switch credentials.
+Pause new submissions, GitOps and autoscaling. Drain running jobs and plan
+a short interruption while Valkey and its clients switch credentials.
 Legacy ephemeral jobs lack release labels. Disable ephemeral execution, enable
 zero-secret mode on compatible images, or use external Redis before upgrading.
 Check that your network plugin enforces NetworkPolicy and review
@@ -57,10 +57,18 @@ ACL and Secret settings. Put it after any saved values file. Reapply any
 external Secret settings last. A bare `--reuse-values` with the old defaults
 fails validation to prevent reinstating the old credentials.
 
-```sh
-helm upgrade "$RELEASE" ./charts/terrakube -n "$NAMESPACE" \
-  --reuse-values -f examples/valkey-upgrade.yaml --wait
-```
+Include `--reuse-values -f examples/valkey-upgrade.yaml` in the prepared
+upgrade when reusing old defaults. If also upgrading the API, review the
+steps below before applying changes. Helm's `--wait` cannot order startup.
+Record the API, registry and persistent executor replica counts. While
+replacing Valkey, add
+`--set-string api.replicaCount=0,registry.replicaCount=0,executor.replicaCount=0`.
+Leave their `enabled` settings unchanged. Wait for the old pod to exit and
+the primary Service to route only to the replacement. Verify an authenticated
+`PING` and `INFO` with the application credential before repeating the upgrade
+with the recorded counts explicitly restored. Otherwise `--reuse-values`
+retains the zeros. Clear `valkey.auth.initializeOnUpgrade` on this second
+upgrade if you used it for first-time enablement.
 
 Check Redis health on the API and any persistent executor using Valkey before
 reopening traffic. Pod readiness alone does not exercise the `INFO` command.
@@ -90,11 +98,12 @@ set `api.deploymentStrategy=RollingUpdate` for future upgrades between
 compatible versions. With `auto`, later API pod template changes still use
 `Recreate`. Other components keep their previous strategies.
 
-For a downgrade, stop all API workers and remove the shared Quartz job with
-one isolated 2.35.0 replica using `IO_TERRAKUBE_VCS_RECOVERY_ENABLED=false`.
-Verify removal before starting 2.34.x. Follow the
-[API rollback guide](https://github.com/terrakube-io/terrakube/blob/2.35.0/docs/contributing/vcs-oauth-recovery.md#manual-rollback-to-234x)
-to restore affected schedules using Connect.
+Before upgrading, retain a tested, consistent backup of the database including
+Quartz, object storage and deployment configuration. If the 2.35 API starts,
+keep 2.34.x stopped. Removing the OAuth job leaves other jobs that 2.34.x
+cannot load. For a downgrade, stop all writers, reconcile later changes and
+restore the matching pre-upgrade data with an isolated cache before starting
+the old API.
 
 ## 4.7.18
 

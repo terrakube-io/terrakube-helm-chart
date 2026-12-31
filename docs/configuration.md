@@ -294,13 +294,28 @@ Redis health check. Authenticated clients can read server statistics and
 version information. The chart rejects inline passwords, extra ACL users,
 `aclConfig`, reordered rules and additional grants.
 
-For coordinated rotation, create a new externally managed Secret under a new name,
-set `createSecret=false` and `usersExistingSecret` to that name, then perform a waited
-Helm upgrade so Valkey and its consumers roll to the same credential reference. Retain
-the previous Secret and values until the rollout is verified; rollback restores the
-old reference. Delete the retained Secret after the rollback window. Reusing one
-Secret name requires manually restarting every consumer after changing its data and
-provides a less reliable rollback path.
+### Rotate an externally managed Valkey Secret
+
+1. Pause GitOps, autoscaling and new submissions. Drain jobs and record the
+   API, registry and persistent executor replica counts. Give the replacement
+   Secret a new name. Include the application key and, when using replicas,
+   the separate replication key.
+   Keep the previous Secret and values through the rollback window.
+2. Follow the [staged upgrade](upgrading.md#bundled-valkey-migration). Set
+   `valkey.auth.createSecret=false` and `valkey.auth.usersExistingSecret` to
+   the new name. Hold the three workloads at zero replicas while Valkey
+   switches credentials. Helm's `--wait` cannot order startup.
+3. Wait for the old primary to exit. Check that the replacement is the only
+   ready backend for the primary Service. Verify an authenticated `PING` and
+   `INFO` with the new application credential and check that each replica
+   reports `master_link_status:up`. Restore the recorded counts explicitly
+   with the new Secret still selected. Verify Redis health before resuming
+   traffic, jobs and automation.
+
+For a credential-only rollback, repeat the same steps with the previous
+Secret. If the 2.35 API has started, keep the old API stopped until
+you have reconciled writes and restored the matching pre-upgrade database,
+object storage and configuration. A chart rollback alone cannot undo migrations.
 
 ## Zero-secret executor
 
