@@ -1,4 +1,6 @@
-{{- if or .Values.executor.enabled (and .Values.api.ephemeralExecution.enabled (.Values.executor.zeroSecret).enabled) -}}
+{{- $ephemeral := .Values.api.ephemeralExecution -}}
+{{- $mirrorDefaults := and (.Values.executor.properties.providerMirror).enabled (not (include "terrakube.ephemeralConfigMaps" .)) -}}
+{{- if or .Values.executor.enabled (and $ephemeral.enabled (or (.Values.executor.zeroSecret).enabled $mirrorDefaults)) -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:

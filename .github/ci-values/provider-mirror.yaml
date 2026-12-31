@@ -1,0 +1,17 @@
+# Ephemeral workers without a persistent deployment or legacy executor secrets.
+api:
+  version: "2.35.0"
+  serviceAccountName: terrakube-api
+  ephemeralExecution:
+    enabled: true
+executor:
+  enabled: false
+  version: "2.35.0"
+  zeroSecret:
+    enabled: true
+  properties:
+    providerMirror:
+      enabled: true
+      only: true
+registry:
+  version: "2.35.0"

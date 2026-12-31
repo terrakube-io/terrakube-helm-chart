@@ -107,16 +107,17 @@ spec:
         - name: ExecutorEphemeralTrustedCaConfigMap
           value: {{ . | quote }}
         {{- end }}
-        {{- if and (.Values.executor.zeroSecret).enabled (not .Values.api.ephemeralExecution.configMapName) }}
+        {{- $maps := include "terrakube.ephemeralConfigMaps" . }}
+        {{- $mirror := (.Values.executor.properties.providerMirror).enabled }}
+        {{- if and (not $maps) (or (.Values.executor.zeroSecret).enabled $mirror) }}
+        {{- $maps = "terrakube-executor-config" }}
+        {{- end }}
+        {{- if $mirror }}
+        {{- $maps = printf "%s,terrakube-executor-mirror" $maps }}
+        {{- end }}
+        {{- if $maps }}
         - name: ExecutorEphemeralConfigMap
-          value: terrakube-executor-config
-        {{- else if .Values.api.ephemeralExecution.configMapName }}
-        - name: ExecutorEphemeralConfigMap
-          {{- if kindIs "string" .Values.api.ephemeralExecution.configMapName }}
-          value: {{ .Values.api.ephemeralExecution.configMapName | quote }}
-          {{- else }}
-          value: {{ .Values.api.ephemeralExecution.configMapName | join "," | quote }}
-          {{- end }}
+          value: {{ $maps | quote }}
         {{- end }}
         {{- if .Values.api.ephemeralExecution.activeDeadlineSeconds }}
         - name: ExecutorEphemeralActiveDeadlineSeconds

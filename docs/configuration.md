@@ -151,6 +151,30 @@ If the configuration is correct the pods log will show something like this:
 Added 2 additional CA certificate(s) to system truststore
 ```
 
+## Provider mirror for runs
+
+Upgrade the API, registry and executor together to 2.35.0 or later before enabling the mirror. If the chart still defaults to 2.34.x, pin the component versions as described in the [upgrade guide](upgrading.md). Upload the providers you need or configure pull-through caching on the registry. See the [registry mirror guide](https://github.com/terrakube-io/terrakube/blob/main/docs/ops/registry-provider-mirror.md).
+
+The registry and executor images through `2.35.0-beta.7` lack the [mirror installation fixes](https://github.com/terrakube-io/terrakube/pull/4315). This includes the `-alpaquita` variants and any locally retained `-arm` tags. Use a build containing those fixes for pre-release testing. The chart checks the executor image even when only ephemeral workers are enabled.
+
+The executor writes a `provider_installation` block for the run's organization into its CLI configuration. Terraform and OpenTofu use the same registry credentials as private modules.
+
+```yaml
+executor:
+  properties:
+    providerMirror:
+      enabled: true
+      # only: true
+```
+
+With `only: false`, the CLI checks both the mirror and the origin for available versions, even when the mirror has the package. Set `only: true` to omit direct installation. A provider published to Terrakube's private registry must also be mirrored to work in that mode. An unreachable mirror fails `init` in either mode. Test a fresh install on every worker platform before switching to mirror-only installation.
+
+The default base is `https://<ingress.registry.domain>`, or `<public URL>/api/private-registry` with single-domain ingress. For a custom base path set `executor.properties.providerMirror.registryUrl` to an HTTPS URL on that same host and port, for example `https://registry.example.com/team-a/providers`. Use only ASCII letters, digits, `.`, `_`, `~` and `-` in each path segment. A trailing slash is optional. Empty segments, `.` and `..` segments, percent encoding, credentials, queries and fragments are unsupported. The executor appends the mirror endpoint and organization.
+
+The chart appends the `terrakube-executor-mirror` ConfigMap to persistent workers and to the API's list of ConfigMaps for new ephemeral Jobs. Custom ConfigMaps retain their order and must still supply the matching registry domain or public URL and worker settings. If `api.ephemeralExecution.configMapName` has no nonblank names, the chart also supplies `terrakube-executor-config`. For legacy workers with `executor.enabled: false`, put the name of an existing Secret in the `api.ephemeralExecution.secretName` list. Zero-secret workers do not need this Secret.
+
+Keep the mirror configuration under operator control. Do not add these settings to workspace variables or to `EPHEMERAL_JOB_ENV_VARS`.
+
 ## Enable OTEL for Terrakube components
 
 To enable OTEL for Terrakube components use the following configuration example:

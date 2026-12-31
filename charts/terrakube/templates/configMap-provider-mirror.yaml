@@ -1,0 +1,15 @@
+{{- $mirror := .Values.executor.properties.providerMirror -}}
+{{- if and ($mirror).enabled (or .Values.executor.enabled .Values.api.ephemeralExecution.enabled) -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: terrakube-executor-mirror
+  labels:
+    {{- include "terrakube.labels" . | nindent 4 }}
+data:
+  TerrakubeProviderMirrorEnabled: "true"
+  TerrakubeProviderMirrorOnly: {{ $mirror.only | default false | quote }}
+  {{- with $mirror.registryUrl }}
+  TerrakubeProviderMirrorRegistryUrl: {{ . | quote }}
+  {{- end }}
+{{- end }}

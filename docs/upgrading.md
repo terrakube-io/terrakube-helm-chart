@@ -4,6 +4,7 @@ Always run `helm repo update` and review the values you override against the [va
 
 ## Unreleased
 
+- The [provider mirror for runs](configuration.md#provider-mirror-for-runs) is off by default. Existing installs need no changes. Before enabling it, upgrade the API, registry and executor to 2.35.0 or later and verify that workers can reach the registry over HTTPS. Test an install with an empty provider cache before setting `only: true`.
 - Zero-secret executor mode is opt-in and disabled by default (`executor.zeroSecret.enabled: false`), so existing installs upgrade unchanged.
 - Before enabling `executor.zeroSecret.enabled: true`, upgrade the API and registry to compatible images and drain legacy jobs.
 - When enabling `executor.zeroSecret.enabled: true` together with `api.ephemeralExecution.enabled: true`, the API Role requires `create` permission on Secrets in the release namespace (handled automatically by `templates/rbac-api.yaml`).

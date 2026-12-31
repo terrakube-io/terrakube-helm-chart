@@ -25,6 +25,9 @@ spec:
         checksum/config: {{ include (print $.Template.BasePath "/secrets-executor.yaml") . | sha256sum }}
         {{- end }}
         checksum/configmap: {{ include (print $.Template.BasePath "/configMap-executor.yaml") . | sha256sum }}
+        {{- if (.Values.executor.properties.providerMirror).enabled }}
+        checksum/provider-mirror: {{ include (print $.Template.BasePath "/configMap-provider-mirror.yaml") . | sha256sum }}
+        {{- end }}
 {{- if .Values.executor.otel.enabled }}
         checksum/otel-config: {{ include (print $.Template.BasePath "/otel-executor.yaml") . | sha256sum }}
 {{- end }}
@@ -220,6 +223,10 @@ spec:
         - secretRef:
             name: {{ . | quote }}
         {{- end }}
+        {{- end }}
+        {{- if (.Values.executor.properties.providerMirror).enabled }}
+        - configMapRef:
+            name: terrakube-executor-mirror
         {{- end }}
         startupProbe:
           httpGet:

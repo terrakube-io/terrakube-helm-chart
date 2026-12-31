@@ -684,6 +684,21 @@
                         "httpTokenTtlMinutes": {
                             "type": "integer"
                         },
+                        "providerMirror": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "enabled": {
+                                    "type": "boolean"
+                                },
+                                "only": {
+                                    "type": "boolean"
+                                },
+                                "registryUrl": {
+                                    "type": "string"
+                                }
+                            }
+                        },
                         "toolsBranch": {
                             "type": "string"
                         },
