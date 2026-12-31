@@ -10,6 +10,7 @@ Always run `helm repo update` and review the values you override against the [va
 
 ## API upgrade from 2.34.x to 2.35.0 or later
 
+Take matching PostgreSQL and object storage backups before upgrading.
 Plan brief API downtime. Deploy this chart with the new API image in the same
 upgrade. While the chart defaults to 2.34.x, set `api.version=2.35.0` and
 align the other component versions. Disable automatic rollback to 2.34.x.
@@ -29,11 +30,26 @@ set `api.deploymentStrategy=RollingUpdate` for future upgrades between
 compatible versions. With `auto`, later API pod template changes still use
 `Recreate`. Other components keep their previous strategies.
 
-For a downgrade, stop all API workers and remove the shared Quartz job with
-one isolated 2.35.0 replica using `IO_TERRAKUBE_VCS_RECOVERY_ENABLED=false`.
-Verify removal before starting 2.34.x. Follow the
-[API rollback guide](https://github.com/terrakube-io/terrakube/blob/2.35.0/docs/contributing/vcs-oauth-recovery.md#manual-rollback-to-234x)
-to restore affected schedules using Connect.
+Do not restart 2.34.4 against the upgraded database. Our upgrade test recorded
+44 additional Liquibase changesets. Even after draining the API and setting
+`IO_TERRAKUBE_VCS_RECOVERY_ENABLED=false`, Quartz retained both
+`WorkspaceDriftEvaluationJob` and `RepoWebhookOrphanSweepJob`.
+The 2.34.4 API cannot load either job.
+
+To roll back, stop writes, drain API and executor pods and isolate the upgraded
+Redis instance.
+Restore PostgreSQL and object storage from the same pre-upgrade point. Reconcile
+later writes and rotated credentials before reopening traffic. The
+[VCS OAuth recovery guide](https://github.com/terrakube-io/terrakube/blob/710f6b656bf4d8651957aefadceef5504deb6e05/docs/contributing/vcs-oauth-recovery.md#manual-rollback-to-234x)
+covers OAuth schedules only.
+
+## Terrakube 2.34.4
+
+For an upgrade from 2.34.3, keep your current hostnames and leave `ingress.singleDomain.enabled` and `executor.zeroSecret.enabled` off. Zero-secret execution requires compatible API, registry and executor images from 2.35 or later. The experimental single-domain option requires a core version that supports `TerrakubePublicUrl`.
+
+Explicit image versions take precedence over `appVersion`. If you pin images, update `api.version`, `executor.version`, `registry.version` and `ui.version` together. Check the executor image on a new Kubernetes Job if you use ephemeral execution.
+
+Check GitHub webhook delivery after upgrading. New and replacement hooks verify TLS by default. If you used `latest`, check the running version first. Do not downgrade a database that has already run 2.35. See the [2.34.4 release notes](https://github.com/terrakube-io/terrakube/releases/tag/2.34.4).
 
 ## 4.7.18
 
