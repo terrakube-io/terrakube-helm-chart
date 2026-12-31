@@ -11,12 +11,13 @@ CHART = Path(__file__).resolve().parents[1] / "charts/terrakube"
 MCP_NAMES = ("McpEnabled", "McpSecret", "McpMetadataUrls")
 
 
-def render(enabled, env):
+def render(enabled, env, metadata_urls=""):
     return subprocess.run(
         [os.getenv("HELM", "helm"), "template", "test", str(CHART),
          "--show-only", "templates/deployment-api.yaml", "-f", "-"],
         input=yaml.safe_dump({"api": {
-            "mcp": {"enabled": enabled, "existingSecret": "mcp-key"},
+            "mcp": {"enabled": enabled, "existingSecret": "mcp-key",
+                    "metadataUrls": metadata_urls},
             "env": env,
         }}),
         text=True, capture_output=True,
@@ -42,9 +43,14 @@ class McpEnvTest(unittest.TestCase):
         env = api_env(render(False, manual))
         self.assertEqual([e for e in env if e["name"] in MCP_NAMES], manual)
 
-    def test_enabled_keeps_unrelated_entries(self):
+    def test_enabled_renders_managed_values_and_keeps_unrelated_entries(self):
         other = {"name": "OTHER", "value": "keep"}
-        env = api_env(render(True, [other]))
+        urls = "https://one.example.com/client.json,https://two.example.com/client.json"
+        env = api_env(render(True, [other], metadata_urls=urls))
         self.assertIn(other, env)
-        for name in MCP_NAMES:
-            self.assertEqual(sum(e["name"] == name for e in env), 1)
+        self.assertCountEqual([e for e in env if e["name"] in MCP_NAMES], [
+            {"name": "McpEnabled", "value": "true"},
+            {"name": "McpSecret", "valueFrom": {
+                "secretKeyRef": {"name": "mcp-key", "key": "McpSecret"}}},
+            {"name": "McpMetadataUrls", "value": urls},
+        ])
